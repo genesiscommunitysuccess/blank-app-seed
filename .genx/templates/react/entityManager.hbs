@@ -13,7 +13,9 @@
     {{/if}}
     resourceName="{{ config.resourceName }}"
     {{#if config.createEvent}}
-    {{#if config.permissions.updateRight}}
+    {{#if config.operationRights.create}}
+    createEvent={canCreate ? '{{ config.createEvent }}' : undefined}
+    {{else if config.permissions.updateRight}}
     createEvent={canUpdate ? '{{ config.createEvent }}' : undefined}
     {{else}}
     createEvent="{{ config.createEvent }}"
@@ -23,7 +25,9 @@
     {{/if}}
     {{/if}}
     {{#if config.updateEvent}}
-    {{#if config.permissions.updateRight}}
+    {{#if config.operationRights.update}}
+    updateEvent={canEdit ? '{{ config.updateEvent }}' : undefined}
+    {{else if config.permissions.updateRight}}
     updateEvent={canUpdate ? '{{ config.updateEvent }}' : undefined}
     {{else}}
     updateEvent="{{ config.updateEvent }}"
@@ -33,7 +37,9 @@
     {{/if}}
     {{/if}}
     {{#if config.deleteEvent}}
-    {{#if config.permissions.updateRight}}
+    {{#if config.operationRights.delete}}
+    deleteEvent={canDelete ? '{{ config.deleteEvent }}' : undefined}
+    {{else if config.permissions.updateRight}}
     deleteEvent={canUpdate ? '{{ config.deleteEvent }}' : undefined}
     {{else}}
     deleteEvent="{{ config.deleteEvent }}"
