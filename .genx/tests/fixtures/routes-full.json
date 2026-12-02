@@ -88,7 +88,8 @@
                     "scope": "#/properties/REASON"
                   }
                 ]
-              }
+              },
+              "right": "ClosePosition"
             }
           ],
           "gridOptions": {
@@ -97,6 +98,9 @@
               "channelName": "positions",
               "type": "position"
             }
+          },
+          "eventRights": {
+            "delete": "DeletePosition"
           }
         }
       },
