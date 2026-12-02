@@ -59,8 +59,12 @@ export const customActions: CustomAction[] = [
     {{#if this.rightJs}}
     {{! Greyed out, not hidden: the user sees the action exists and why it is not theirs to take. `requiresSelection` below still applies first. The tooltip is read as the button renders, so it follows who is signed in. }}
     disabled: () => !getUser().hasPermission({{{this.rightJs}}}),
+    {{! Statements, not a ternary: the formatter joins or splits a ternary by the length of the tooltip, so no one layout is canonical for every tooltip. }}
     get tooltip(): string | undefined {
-      return getUser().hasPermission({{{this.rightJs}}}) ? {{#if this.tooltip}}{{{this.tooltipJs}}}{{else}}undefined{{/if}} : {{{this.noAccessMessageJs}}};
+      if (getUser().hasPermission({{{this.rightJs}}})) {
+        return {{#if this.tooltip}}{{{this.tooltipJs}}}{{else}}undefined{{/if}};
+      }
+      return {{{this.noAccessMessageJs}}};
     },
     {{else}}
     {{#if this.tooltip}}
