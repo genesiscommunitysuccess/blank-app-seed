@@ -10,18 +10,9 @@
 {{/each}}
 
 {{/if}}
-{{#unless fontFamily}}
-@font-face {
-  font-family: Segoe UI;
-  font-weight: 300;
-  src: local('Segoe UI Semilight'), local('Segoe UI');
-}
-
-{{/unless}}
-* {
-  font-family: {{#if fontFamily}}'{{fontFamily}}', {{/if}}'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-  font-style: normal;
-  font-weight: normal;
+/* The theme's body font (bodyFont in default.theme.json), for text outside the components. */
+rapid-design-system-provider {
+  font-family: var(--body-font);
 }
 
 html,
@@ -32,8 +23,6 @@ body,
   height: 100%;
   padding: 0;
   margin: 0;
-
-  --nav-height: 60px;
 }
 
 body {

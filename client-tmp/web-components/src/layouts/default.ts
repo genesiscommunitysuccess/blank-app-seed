@@ -10,18 +10,26 @@ const app = getApp();
 
 const baseLayoutCss = css`
   .container {
-    width: 100%;
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    display: block;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--fill-color);
+  }
+
+  foundation-header {
+    flex: none;
     position: relative;
+    z-index: 999;
+    align-items: center;
+    border: none;
   }
 
   .content {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    position: relative;
+    flex: 1;
+    min-height: 0;
   }
 `;
 
@@ -59,21 +67,6 @@ export const defaultLayout = new GenesisElementLayout(
   css`
     ${baseLayoutCss}
 
-    .content {
-      padding-top: var(--nav-height);
-    }
-
-    foundation-header {
-      z-index: 999;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: var(--nav-height);
-      align-items: center;
-      border: none;
-    }
-
     rapid-tree-item rapid-icon {
       color: #879ba6;
       padding-right: 10px;
@@ -97,12 +90,5 @@ export const defaultLayout = new GenesisElementLayout(
       height: 100%;
     }
 
-    foundation-header::part(logo) {
-      max-width: 50px;
-      max-height: 24px;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-    }
   `.withBehaviors(app.registerStylesTarget('layout')),
 );

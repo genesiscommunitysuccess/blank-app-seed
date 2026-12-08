@@ -2,27 +2,17 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background-color: var(--neutral-fill-stealth-active);
+  background-color: var(--fill-color);
   color: var(--neutral-foreground-rest);
   overflow: hidden;
 }
 
 .default-layout foundation-header {
   z-index: 999;
-  position: absolute;
-  top: 0px;
-  left: 0px;
-  width: 100%;
+  flex: none;
+  position: relative;
   align-items: center;
   border: none;
-}
-
-.default-layout foundation-header::part(logo) {
-  max-width: 50px;
-  max-height: 24px;
-  width: auto;
-  height: auto;
-  object-fit: contain;
 }
 
 .routes-wrapper {
@@ -32,12 +22,7 @@
 }
 
 .content {
-  width: 100%;
-  flex-grow: 1;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding-top: var(--nav-height);
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }

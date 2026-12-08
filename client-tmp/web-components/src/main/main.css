@@ -7,11 +7,6 @@ body {
   padding: 0;
   margin: 0;
 }
-
-foundation-router {
-  padding-top: 60px;
-}
-
 :not(:defined) {
   visibility: hidden;
 }

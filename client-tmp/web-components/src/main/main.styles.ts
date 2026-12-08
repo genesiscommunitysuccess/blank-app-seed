@@ -7,8 +7,6 @@ export const MainStyles = css`
   ${stylesFontFaces}
   :host {
     contain: content;
-
-    --nav-height: 48px;
   }
 
   foundation-auth:defined {
