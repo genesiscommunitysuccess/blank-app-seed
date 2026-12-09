@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.34.0](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.33.1...v5.34.0) (2026-12-09)
+
+
+### Features
+
+* an AI chat app generated with no vendor starts on Anthropic, as Create does GENC-2049 4211ce9
+* an AI chat app generated with no vendor starts on Anthropic, as Create does GENC-2049 (#673) 11e1ff8
+
 ## [5.33.1](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.33.0...v5.33.1) (2026-11-26)
 
 
