@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.35.0](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.34.0...v5.35.0) (2026-12-09)
+
+
+### Features
+
+* client templates use Rapid's modern style on a flex scaffold [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) d5c29f5
+* client templates use Rapid's modern style on a flex scaffold [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) (#674) 467d5de
+* the page scrolls in the content area, with room for shadows and a themed scrollbar [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) 2c1ad51
+
+
+### Bug Fixes
+
+* generated apps install foundation-ui 15.113.0, the release with Rapid's modern style [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) 3010b2e
+* React apps pin ag-grid 36.3.0, and the web components layout passes oxfmt [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) ec4d44c
+
 ## [5.34.0](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.33.1...v5.34.0) (2026-12-09)
 
 
