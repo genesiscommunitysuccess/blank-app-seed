@@ -67,6 +67,21 @@ export const defaultLayout = new GenesisElementLayout(
   css`
     ${baseLayoutCss}
 
+    /*
+     * The page scrolls here, not inside each route. The padding leaves panels' shadows room, which
+     * a scroller flush with them would clip. Rapid's thin scrollbar: a translucent themed thumb.
+     */
+    .content {
+      padding: 12px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(
+          --scrollbar-thumb,
+          color-mix(in srgb, var(--neutral-foreground-rest) 20%, transparent)
+        )
+        transparent;
+    }
+
     rapid-tree-item rapid-icon {
       color: #879ba6;
       padding-right: 10px;

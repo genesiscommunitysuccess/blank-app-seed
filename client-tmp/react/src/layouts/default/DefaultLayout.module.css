@@ -21,8 +21,20 @@
   margin: calc(var(--design-unit) * 1px) 0;
 }
 
+/*
+ * The page scrolls here, not inside each route. The padding leaves panels' shadows room, which a
+ * scroller flush with them would clip. Rapid's thin scrollbar: a translucent themed thumb, no track.
+ */
 .content {
   position: relative;
   flex: 1;
   min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(
+      --scrollbar-thumb,
+      color-mix(in srgb, var(--neutral-foreground-rest) 20%, transparent)
+    )
+    transparent;
 }
