@@ -10,18 +10,26 @@ const app = getApp();
 
 const baseLayoutCss = css`
   .container {
-    width: 100%;
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    display: block;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--fill-color);
+  }
+
+  foundation-header {
+    flex: none;
     position: relative;
+    z-index: 999;
+    align-items: center;
+    border: none;
   }
 
   .content {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    position: relative;
+    flex: 1;
+    min-height: 0;
   }
 `;
 
@@ -59,19 +67,19 @@ export const defaultLayout = new GenesisElementLayout(
   css`
     ${baseLayoutCss}
 
+    /*
+     * The page scrolls here, not inside each route. The padding leaves panels' shadows room, which
+     * a scroller flush with them would clip. Rapid's thin scrollbar: a translucent themed thumb.
+     */
     .content {
-      padding-top: var(--nav-height);
-    }
-
-    foundation-header {
-      z-index: 999;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: var(--nav-height);
-      align-items: center;
-      border: none;
+      padding: 12px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(
+          --scrollbar-thumb,
+          color-mix(in srgb, var(--neutral-foreground-rest) 20%, transparent)
+        )
+        transparent;
     }
 
     rapid-tree-item rapid-icon {
@@ -95,14 +103,6 @@ export const defaultLayout = new GenesisElementLayout(
 
     rapid-flyout::part(content) {
       height: 100%;
-    }
-
-    foundation-header::part(logo) {
-      max-width: 50px;
-      max-height: 24px;
-      width: auto;
-      height: auto;
-      object-fit: contain;
     }
   `.withBehaviors(app.registerStylesTarget('layout')),
 );

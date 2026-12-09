@@ -1,11 +1,13 @@
 rapid-design-system-provider {
   height: 100%;
-  background-color: var(--neutral-fill-stealth-active);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--fill-color);
   color: var(--neutral-foreground-rest);
 }
 
 .content {
-  position: absolute;
-  width: 100%;
-  height: 100%;
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }

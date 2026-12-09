@@ -4,9 +4,12 @@
   "defaultMode": "dark",
   "shared": {
     "design_tokens": {
+      "style": {
+        "preset": { "$value": "modern", "$type": "string" }
+      },
       "fontFamily": {
         "bodyFont": {
-          "$value": "{{#if fontFamily}}{{fontFamily}}, {{/if}}Roboto, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "$value": "{{#if fontFamily}}{{fontFamily}}, {{/if}}Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Arial, Helvetica, sans-serif",
           "$type": "fontFamily"
         }
       }
