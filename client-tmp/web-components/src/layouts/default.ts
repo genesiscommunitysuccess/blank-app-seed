@@ -104,6 +104,5 @@ export const defaultLayout = new GenesisElementLayout(
     rapid-flyout::part(content) {
       height: 100%;
     }
-
   `.withBehaviors(app.registerStylesTarget('layout')),
 );
