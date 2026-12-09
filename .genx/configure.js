@@ -59,9 +59,9 @@ module.exports = async (data, utils) => {
   //
   // The vendor is looked up by name, never by elimination: a vendor this seed has no models for fails
   // generation rather than starting the panel on a vendor the proxy cannot serve. The schema's default
-  // vendor is gemini (R-7).
+  // vendor is anthropic (R-7), Create's own default since GENC-2049.
   const aiEnabled = !!data.ui?.ai?.enabled && data.framework === 'react';
-  const aiVendor = data.ui?.ai?.vendor ?? 'gemini';
+  const aiVendor = data.ui?.ai?.vendor ?? 'anthropic';
   const aiVendorModels = Object.hasOwn(aiModels, aiVendor) ? aiModels[aiVendor] : undefined;
   if (aiEnabled && !aiVendorModels) {
     throw new Error(
