@@ -89,11 +89,19 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
     getViewUpdateRightComponent(getUser(), permissionCode);
   {{/if}}
   {{#ifEquals tile.type 'entity-manager'}}
-  {{#if tile.config.permissions.updateRight}}
-  {{#ifAny tile.config.createEvent tile.config.updateEvent tile.config.deleteEvent}}
+  {{#if tile.config.usesUpdateRight}}
   {{! Hoisted so the CRUD event props stay inside the print width whatever the event names are. }}
   const canUpdate = hasUserPermission('{{tile.config.permissions.updateRight}}');
-  {{/ifAny}}
+  {{/if}}
+  {{! An Add, Edit or Delete with a right of its own follows that right, not the entity's update right. }}
+  {{#if tile.config.operationRights.create}}
+  const canCreate = hasUserPermission('{{tile.config.operationRights.create}}');
+  {{/if}}
+  {{#if tile.config.operationRights.update}}
+  const canEdit = hasUserPermission('{{tile.config.operationRights.update}}');
+  {{/if}}
+  {{#if tile.config.operationRights.delete}}
+  const canDelete = hasUserPermission('{{tile.config.operationRights.delete}}');
   {{/if}}
   {{/ifEquals}}
   {{#if tile.config.eventing.publishEventName}}
