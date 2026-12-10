@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.35.2](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.1...v5.35.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* PBC elements at the layout's end float over the page, so the alerts flyout opens in place [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) 19beb95
+* the alerts flyout opens over the page, not below it [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) (#676) 69cc900
+
 ## [5.35.1](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.0...v5.35.1) (2026-12-10)
 
 
