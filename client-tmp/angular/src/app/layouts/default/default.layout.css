@@ -44,3 +44,26 @@ foundation-header {
     )
     transparent;
 }
+
+/*
+ * What PBCs add at the layout's end (the alerts flyout, the notification listener) floats over the
+ * page, in a layer that covers the layout and takes no room in its column. The layer clips: a
+ * flyout waits just past the edge to slide in, and unclipped it widened the page. It clips with
+ * clip, not hidden: a hidden overflow can still be scrolled, and the flyout's focus scrolled it
+ * sideways as it opened, so the panel overshot and came back. Clicks pass through the layer to
+ * the page, but not through what it holds.
+ */
+rapid-design-system-provider {
+  position: relative;
+}
+
+.overlays {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.overlays > * {
+  pointer-events: auto;
+}
