@@ -61,7 +61,7 @@ export const defaultLayout = new GenesisElementLayout(
         <slot></slot>
         ${app.registerElementsTarget(['content', 'content-end'])}
       </div>
-      ${app.registerElementsTarget(['layout', 'layout-end'])}
+      <div class="overlays">${app.registerElementsTarget(['layout', 'layout-end'])}</div>
     </div>
   `,
   css`
@@ -93,6 +93,29 @@ export const defaultLayout = new GenesisElementLayout(
 
     foundation-header::part(notifications-button) {
       position: relative;
+    }
+
+    /*
+     * What PBCs add at the layout's end (the alerts flyout, the notification listener) floats over the
+     * page, in a layer that covers the layout and takes no room in its column. The layer clips: a
+     * flyout waits just past the edge to slide in, and unclipped it widened the page. It clips with
+     * clip, not hidden: a hidden overflow can still be scrolled, and the flyout's focus scrolled it
+     * sideways as it opened, so the panel overshot and came back. Clicks pass through the layer to
+     * the page, but not through what it holds.
+     */
+    .container {
+      position: relative;
+    }
+
+    .overlays {
+      position: absolute;
+      inset: 0;
+      overflow: clip;
+      pointer-events: none;
+    }
+
+    .overlays > * {
+      pointer-events: auto;
     }
 
     rapid-flyout::part(flyout) {

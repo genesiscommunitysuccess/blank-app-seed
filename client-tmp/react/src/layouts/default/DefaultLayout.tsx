@@ -112,7 +112,11 @@ const DefaultLayout: React.FC<DefaultLayoutProps> = () => {
         <Outlet />
         {hasConnected && <PBCElementsRenderer target={TARGET_CONTENT} />}
       </section>
-      {hasConnected && <PBCElementsRenderer target={TARGET_LAYOUT_END} />}
+      {hasConnected && (
+        <div className={styles['overlays']}>
+          <PBCElementsRenderer target={TARGET_LAYOUT_END} />
+        </div>
+      )}
     </rapid-design-system-provider>
   );
 };
