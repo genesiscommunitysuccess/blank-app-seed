@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.35.3](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.2...v5.35.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* generated apps install foundation-ui 15.115.0, with the document manager polish [FUI-2463](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2463) 33a015d
+* generated apps install foundation-ui 15.115.0, with the document manager polish [FUI-2463](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2463) (#677) 0eedeb7
+
 ## [5.35.2](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.1...v5.35.2) (2026-12-10)
 
 
