@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.35.1](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.0...v5.35.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* React FlexLayout pages have one gutter, the content area's [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) feea31f
+* React FlexLayout pages have one gutter, the content area's [FUI-2675](https://github.com/genesiscommunitysuccess/blank-app-seed/issues/2675) (#675) 308d630
+
 ## [5.35.0](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.34.0...v5.35.0) (2026-12-09)
 
 
