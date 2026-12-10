@@ -38,3 +38,11 @@
     )
     transparent;
 }
+
+/*
+ * The padding above is the page's gutter. Rapid's FlexLayout theme insets the layout by 8px of its own,
+ * for apps whose content area has none; here that would double the gutter, so the layout fills its page.
+ */
+.content :global(.flexlayout__layout) {
+  inset: 0;
+}
