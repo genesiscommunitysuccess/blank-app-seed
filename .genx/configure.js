@@ -29,6 +29,7 @@ const {
   mcpServerTemplate,
   toModalThemeFormat,
   enumDisplayJs,
+  enumPaletteJs,
 } = require('./utils');
 
 /**
@@ -216,7 +217,10 @@ module.exports = async (data, utils) => {
   if (data.framework === 'react') {
     utils.writeFileWithData(
       path.resolve(__dirname, '../client/src/utils/enum-display.ts'),
-      { enumDisplayJs: enumDisplayJs(data.ui?.display?.enums) },
+      {
+        enumDisplayJs: enumDisplayJs(data.ui?.display?.enums, data.ui?.display?.palette),
+        enumPaletteJs: enumPaletteJs(data.ui?.display?.palette),
+      },
       path.resolve(__dirname, 'templates/react/enum-display.ts.hbs'),
     );
   }

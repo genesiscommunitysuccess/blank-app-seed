@@ -1,16 +1,16 @@
 import type { ICellRendererParams, ValueFormatterParams } from '@ag-grid-community/core';
-import { enumDisplay, type EnumTone } from './enum-display';
+import { enumDisplay, enumPalette, type EnumTone, type SemanticTone } from './enum-display';
 
 /**
  * How the app shows its enum values and amounts: one place that grids, charts and custom screens
  * read, so a value reads and looks the same wherever it appears.
  *
  * The labels and tones come from `enum-display.ts`, which Genesis Create generates from the
- * project's data model. A tone is a meaning, not a colour: it is drawn with the theme's own tokens,
- * so it follows the theme.
+ * project's data model. A semantic tone is a meaning, drawn with the theme's own tokens so it follows
+ * the theme; any other tone names a colour of the app's palette (`enumPalette`).
  */
 
-const TONE_TOKEN: Record<EnumTone, string> = {
+const TONE_TOKEN: Record<SemanticTone, string> = {
   success: '--success-color',
   danger: '--error-color',
   warning: '--warning-color',
@@ -43,8 +43,12 @@ const memberOf = (key: string, value: unknown) => {
   const members = enumDisplay[key];
   if (!members) return undefined;
   const text = String(value);
-  return members[text] ?? Object.values(members).find((member) => member.label === text);
+  return members[text] ?? Object.values(members).find((member) => names(member, text));
 };
+
+/** True when `text` is how a server may send this member: its alias, or its label. */
+const names = (member: { label: string; alias?: string }, text: string): boolean =>
+  member.alias === text || member.label === text;
 
 /**
  * The token a value stands for, in any enum the app knows: the value itself when it is a token, or
@@ -55,7 +59,7 @@ const tokenOf = (value: unknown): string => {
   const text = String(value ?? '');
   for (const members of Object.values(enumDisplay)) {
     if (members[text]) return text;
-    const hit = Object.entries(members).find(([, member]) => member.label === text);
+    const hit = Object.entries(members).find(([, member]) => names(member, text));
     if (hit) return hit[0];
   }
   return text;
@@ -71,7 +75,7 @@ export const enumToken = (key: string, value: unknown): string => {
   const text = String(value);
   const members = enumDisplay[key];
   if (!members || members[text]) return text;
-  return Object.entries(members).find(([, member]) => member.label === text)?.[0] ?? text;
+  return Object.entries(members).find(([, member]) => names(member, text))?.[0] ?? text;
 };
 
 /** The label of one value of an enum field, keyed `ENTITY.FIELD`. */
@@ -84,12 +88,16 @@ export const enumLabel = (key: string, value: unknown): string => {
 export const enumTone = (key: string, value: unknown): EnumTone =>
   memberOf(key, value)?.tone ?? 'neutral';
 
-/** The text and fill colours a tone is drawn with, from the theme's own tokens. */
+/**
+ * The text and fill colours a tone is drawn with: a semantic tone from the theme's own tokens, a
+ * named one from the app's palette, anything else as `neutral`.
+ */
 export const toneColors = (tone: EnumTone): { text: string; background: string } => {
-  const token = TONE_TOKEN[tone] ?? TONE_TOKEN.neutral;
+  const token = TONE_TOKEN[tone as SemanticTone];
+  const colour = token ? `var(${token})` : (enumPalette[tone] ?? `var(${TONE_TOKEN.neutral})`);
   return {
-    text: `var(${token})`,
-    background: `color-mix(in srgb, var(${token}) 16%, transparent)`,
+    text: colour,
+    background: `color-mix(in srgb, ${colour} 16%, transparent)`,
   };
 };
 

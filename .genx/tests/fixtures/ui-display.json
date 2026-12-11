@@ -32,7 +32,8 @@
         },
         "PRICE_REQUEST": {
           "label": "Awaiting price",
-          "tone": "warning"
+          "tone": "warning",
+          "alias": "Awaiting price"
         },
         "FILLED": {
           "label": "Filled",
@@ -56,7 +57,28 @@
           "label": "Sell",
           "tone": "bogus"
         }
+      },
+      "ORDER.PRODUCT": {
+        "IRS": {
+          "label": "IRS",
+          "tone": "teal"
+        },
+        "CDS": {
+          "label": "CDS",
+          "tone": "violet"
+        },
+        "BOND": {
+          "label": "Bond",
+          "tone": "harbour"
+        }
       }
+    },
+    "palette": {
+      "teal": "#14b8a6",
+      "violet": "#8b5cf6",
+      "harbour": "#1d4ed8",
+      "success": "#000000",
+      "Bad": "#123456"
     }
   }
 }
