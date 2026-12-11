@@ -65,8 +65,133 @@
             "type": "VerticalLayout",
             "elements": [
               {
+                "type": "Group",
+                "label": "Details",
+                "scope": "",
+                "options": {
+                  "childElements": [
+                    {
+                      "type": "VerticalLayout",
+                      "elements": [
+                        {
+                          "type": "LayoutVertical2Columns",
+                          "scope": "",
+                          "elements": [
+                            {
+                              "type": "Control",
+                              "label": "Instrument",
+                              "scope": "#/properties/INSTRUMENT_ID",
+                              "options": {
+                                "allOptionsResourceName": "ALL_INSTRUMENTS",
+                                "valueField": "INSTRUMENT_ID",
+                                "labelField": "INSTRUMENT_NAME"
+                              }
+                            },
+                            {
+                              "type": "Control",
+                              "label": "Side",
+                              "scope": "#/properties/SIDE",
+                              "options": {
+                                "segmented": true,
+                                "data": [
+                                  {
+                                    "value": "BUY",
+                                    "label": "Buy"
+                                  },
+                                  {
+                                    "value": "SELL",
+                                    "label": "Sell"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "type": "Control",
+                              "label": "Status",
+                              "scope": "#/properties/STATUS",
+                              "options": {
+                                "data": [
+                                  {
+                                    "value": "OPEN",
+                                    "label": "Open"
+                                  },
+                                  {
+                                    "value": "PARTIALLY_CLOSED",
+                                    "label": "Partially closed"
+                                  },
+                                  {
+                                    "value": "CLOSED",
+                                    "label": "Closed"
+                                  },
+                                  {
+                                    "value": "SUSPENDED",
+                                    "label": "Suspended"
+                                  },
+                                  {
+                                    "value": "Awaiting review",
+                                    "label": "Awaiting review"
+                                  }
+                                ],
+                                "valueField": "value",
+                                "labelField": "label"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "Group",
+                "label": "Amounts",
+                "scope": "",
+                "options": {
+                  "childElements": [
+                    {
+                      "type": "VerticalLayout",
+                      "elements": [
+                        {
+                          "type": "LayoutVertical2Columns",
+                          "scope": "",
+                          "elements": [
+                            {
+                              "type": "Control",
+                              "label": "Value",
+                              "scope": "#/properties/VALUE",
+                              "options": {}
+                            },
+                            {
+                              "type": "Control",
+                              "label": "Currency",
+                              "scope": "#/properties/CURRENCY",
+                              "options": {
+                                "textTransform": "uppercase"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
                 "type": "Control",
-                "scope": "#/properties/INSTRUMENT_ID"
+                "label": "Notes",
+                "scope": "#/properties/NOTES",
+                "options": {
+                  "textarea": true
+                }
+              },
+              {
+                "type": "Control",
+                "label": "Position Id",
+                "scope": "#/properties/POSITION_ID",
+                "options": {
+                  "hidden": true
+                }
               }
             ]
           },
@@ -74,8 +199,60 @@
             "type": "VerticalLayout",
             "elements": [
               {
-                "type": "Control",
-                "scope": "#/properties/INSTRUMENT_ID"
+                "type": "LayoutVertical2Columns",
+                "scope": "",
+                "elements": [
+                  {
+                    "type": "Control",
+                    "label": "Position Id",
+                    "scope": "#/properties/POSITION_ID",
+                    "options": {
+                      "readonly": true
+                    }
+                  },
+                  {
+                    "type": "Control",
+                    "label": "Instrument",
+                    "scope": "#/properties/INSTRUMENT_ID",
+                    "options": {
+                      "allOptionsResourceName": "ALL_INSTRUMENTS",
+                      "valueField": "INSTRUMENT_ID",
+                      "labelField": "INSTRUMENT_NAME"
+                    }
+                  },
+                  {
+                    "type": "Control",
+                    "label": "Side",
+                    "scope": "#/properties/SIDE",
+                    "options": {
+                      "segmented": true,
+                      "data": [
+                        {
+                          "value": "BUY",
+                          "label": "Buy"
+                        },
+                        {
+                          "value": "SELL",
+                          "label": "Sell"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "Control",
+                    "label": "Value",
+                    "scope": "#/properties/VALUE",
+                    "options": {}
+                  },
+                  {
+                    "type": "Control",
+                    "label": "Currency",
+                    "scope": "#/properties/CURRENCY",
+                    "options": {
+                      "textTransform": "uppercase"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -104,8 +281,78 @@
                 "type": "VerticalLayout",
                 "elements": [
                   {
-                    "type": "Control",
-                    "scope": "#/properties/REASON"
+                    "type": "Group",
+                    "label": "Position",
+                    "scope": "",
+                    "options": {
+                      "childElements": [
+                        {
+                          "type": "VerticalLayout",
+                          "elements": [
+                            {
+                              "type": "LayoutVertical2Columns",
+                              "scope": "",
+                              "elements": [
+                                {
+                                  "type": "Control",
+                                  "label": "Position Id",
+                                  "scope": "#/properties/POSITION_ID",
+                                  "options": {
+                                    "readonly": true
+                                  }
+                                },
+                                {
+                                  "type": "Control",
+                                  "label": "Instrument",
+                                  "scope": "#/properties/INSTRUMENT_ID",
+                                  "options": {
+                                    "readonly": true
+                                  }
+                                },
+                                {
+                                  "type": "Control",
+                                  "label": "Value",
+                                  "scope": "#/properties/VALUE",
+                                  "options": {
+                                    "readonly": true
+                                  }
+                                },
+                                {
+                                  "type": "Control",
+                                  "label": "Currency",
+                                  "scope": "#/properties/CURRENCY",
+                                  "options": {
+                                    "readonly": true
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "Group",
+                    "label": "Close Position",
+                    "scope": "",
+                    "options": {
+                      "childElements": [
+                        {
+                          "type": "VerticalLayout",
+                          "elements": [
+                            {
+                              "type": "Control",
+                              "label": "Reason",
+                              "scope": "#/properties/REASON",
+                              "options": {
+                                "textarea": true
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
                   }
                 ]
               },
