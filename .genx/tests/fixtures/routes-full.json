@@ -483,6 +483,17 @@
             "viewRight": "ViewOrders"
           }
         }
+      },
+      {
+        "title": "Notional By Status",
+        "type": "chart",
+        "config": {
+          "resourceName": "ALL_ORDERS",
+          "type": "bar",
+          "xField": "QUANTITY",
+          "yField": "STATUS",
+          "groupByEnum": "ORDER.STATUS"
+        }
       }
     ]
   }

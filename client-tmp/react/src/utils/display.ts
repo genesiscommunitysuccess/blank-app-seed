@@ -124,35 +124,42 @@ const decimalsOf = (format: string): number => {
 };
 
 /**
+ * An amount as text in its currency: `formatAmount(1250, 'USD')` is `$1,250.00` in the user's locale.
+ * For custom screens (a detail panel, a card, a KPI) so an amount reads as it does in the grids. A
+ * code that is not ISO 4217 shows the number with the code after it; no code shows the number alone.
+ */
+export const formatAmount = (value: unknown, currency?: unknown, format = '0,0.00'): string => {
+  const amount = typeof value === 'number' ? value : Number(value);
+  if (value === null || value === undefined || value === '' || Number.isNaN(amount)) return '';
+  const decimals = decimalsOf(format);
+  const code = String(currency ?? '').toUpperCase();
+  if (ISO_CURRENCY.test(code)) {
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: code,
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }).format(amount);
+    } catch {
+      // An unknown code: fall through to the plain number.
+    }
+  }
+  const number = new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(amount);
+  return code ? `${number} ${code}` : number;
+};
+
+/**
  * A value formatter for an amount whose currency is another field of the same row: `1,250.00 USD`
- * becomes `$1,250.00`, in the user's locale. A row with no currency, or one that is not an ISO
- * 4217 code, shows the number with the code after it.
+ * becomes `$1,250.00`, in the user's locale (see {@link formatAmount}).
  */
 export const getCurrencyValueFormatter =
   (currencyField: string, format = '0,0.00') =>
-  (params: ValueFormatterParams): string => {
-    const amount = typeof params.value === 'number' ? params.value : Number(params.value);
-    if (params.value === null || params.value === undefined || Number.isNaN(amount)) return '';
-    const decimals = decimalsOf(format);
-    const currency = String(params.data?.[currencyField] ?? '').toUpperCase();
-    if (ISO_CURRENCY.test(currency)) {
-      try {
-        return new Intl.NumberFormat(undefined, {
-          style: 'currency',
-          currency,
-          minimumFractionDigits: decimals,
-          maximumFractionDigits: decimals,
-        }).format(amount);
-      } catch {
-        // An unknown code: fall through to the plain number.
-      }
-    }
-    const number = new Intl.NumberFormat(undefined, {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    }).format(amount);
-    return currency ? `${number} ${currency}` : number;
-  };
+  (params: ValueFormatterParams): string =>
+    formatAmount(params.value, params.data?.[currencyField], format);
 
 /**
  * A custom action's `disabled` check: the action is off unless a row is selected and its `field`

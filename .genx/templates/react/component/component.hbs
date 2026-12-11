@@ -172,8 +172,14 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
     angleField: 'value',
     colorField: 'groupBy',
     {{else}}
+    {{#ifEquals tile.config.type 'bar'}}
+    {{! A bar chart is horizontal: its value runs along x, its groups down y. }}
+    xField: 'value',
+    yField: 'groupBy',
+    {{else}}
     xField: 'groupBy',
     yField: 'value',
+    {{/ifEquals}}
     {{/ifEquals}}
     {{#if tile.config.groupByEnumJs}}
     meta: {
