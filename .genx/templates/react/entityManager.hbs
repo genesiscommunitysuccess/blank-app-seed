@@ -5,6 +5,7 @@
     enableRowFlashing
     enableCellFlashing
     enableColumnSelection
+    headerCaseType={GridProCaseType.capitalCase}
     {{#ifAny config.snapshot config.reqrep config.eventing.listener}}
     datasourceConfig={datasourceConfig}
     {{/ifAny}}
@@ -13,10 +14,19 @@
     {{/if}}
     resourceName="{{ config.resourceName }}"
     {{#if config.createEvent}}
+    {{#if config.createDefaults}}
+    {{! A detail grid adds rows to the parent its master tile selected: no parent, no Add. }}
+    {{#if config.permissions.updateRight}}
+    createEvent={canUpdate && createDefaults ? '{{ config.createEvent }}' : undefined}
+    {{else}}
+    createEvent={createDefaults ? '{{ config.createEvent }}' : undefined}
+    {{/if}}
+    {{else}}
     {{#if config.permissions.updateRight}}
     createEvent={canUpdate ? '{{ config.createEvent }}' : undefined}
     {{else}}
     createEvent="{{ config.createEvent }}"
+    {{/if}}
     {{/if}}
     {{#if config.createFormUiSchema}}
     createFormUiSchema={createFormSchema}
@@ -69,6 +79,15 @@
     {{/if}}
     {{#if config.customEvents}}
     customActions={customActions}
+    {{/if}}
+    {{#if config.crudMenuStyle}}
+    crudMenuStyle={ActionsMenuStyle.{{config.crudMenuStyle~}} }
+    {{/if}}
+    {{#if config.crudMenuPosition}}
+    crudMenuPosition={CrudMenuPosition.{{config.crudMenuPosition~}} }
+    {{/if}}
+    {{#if config.createDefaults}}
+    defaultEntityValues={createDefaults}
     {{/if}}
   />
 </>

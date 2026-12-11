@@ -14,9 +14,11 @@ const validateRoute = require('./validateRoute');
 const validateFrameworkAlias = require('./validateFrameworkAlias');
 const fontUtils = require('./fontUtils');
 const { mcpConfig, mcpServerTemplate } = require('./mcpConfig');
+const { enumDisplayJs } = require('./enumDisplay');
 
 module.exports = {
   deleteGradleWrappers,
+  enumDisplayJs,
   excludeFrameworks,
   formatRouteData,
   generateRoute,

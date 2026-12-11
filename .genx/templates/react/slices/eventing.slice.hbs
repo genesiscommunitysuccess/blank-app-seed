@@ -44,6 +44,17 @@ export const eventingSlice = createSlice({
 
       return criteriaBuilder.build();
     },
+{{#if createDefaults}}
+    getCreateDefaultsFor{{pascalCase tileName}}: (state): Record<string, unknown> | undefined => {
+      const data = state.{{eventName}};
+      if (!data) return undefined;
+      return {
+{{#each mappings}}
+        {{targetField}}: data.{{sourceField}},
+{{/each}}
+      };
+    },
+{{/if}}
 {{/each}}
   },
 {{else}}

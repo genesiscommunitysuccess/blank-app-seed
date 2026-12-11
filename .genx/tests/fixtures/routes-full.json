@@ -31,9 +31,29 @@
               "type": "string"
             },
             {
+              "field": "SIDE",
+              "headerName": "Side",
+              "cellRenderer": "statusPill",
+              "cellRendererParams": {
+                "type": "function",
+                "name": "enumPillParams",
+                "arguments": [
+                  "POSITION.SIDE"
+                ]
+              }
+            },
+            {
               "field": "VALUE",
               "headerName": "Value",
-              "type": "number"
+              "type": "number",
+              "valueFormatter": {
+                "type": "function",
+                "name": "getCurrencyValueFormatter",
+                "arguments": [
+                  "CURRENCY",
+                  "0,0.00"
+                ]
+              }
             },
             {
               "field": "LAST_UPDATED",
@@ -88,6 +108,30 @@
                     "scope": "#/properties/REASON"
                   }
                 ]
+              },
+              "disabledUnless": {
+                "field": "STATUS",
+                "oneOf": [
+                  "OPEN",
+                  "PARTIALLY_CLOSED"
+                ]
+              }
+            },
+            {
+              "name": "Import Positions",
+              "baseEvent": "POSITION_IMPORT",
+              "tooltip": "Bulk import positions",
+              "position": "top",
+              "requiresSelection": false,
+              "hasForm": true,
+              "uischema": {
+                "type": "VerticalLayout",
+                "elements": [
+                  {
+                    "type": "Control",
+                    "scope": "#/properties/SOURCE"
+                  }
+                ]
               }
             }
           ],
@@ -97,7 +141,9 @@
               "channelName": "positions",
               "type": "position"
             }
-          }
+          },
+          "crudMenuStyle": "actions-vertical",
+          "crudMenuPosition": "top"
         }
       },
       {
@@ -129,6 +175,17 @@
                 "field": "QUANTITY",
                 "headerName": "Qty",
                 "type": "number"
+              },
+              {
+                "field": "DIRECTION",
+                "cellRenderer": "statusPill",
+                "cellRendererParams": {
+                  "type": "function",
+                  "name": "enumPillParams",
+                  "arguments": [
+                    "TRADE.DIRECTION"
+                  ]
+                }
               }
             ],
             "rowSelection": "single"
@@ -298,6 +355,132 @@
                 "scope": "#/properties/EMAIL"
               }
             ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Orders",
+    "tiles": [
+      {
+        "title": "Clients",
+        "type": "entity-manager",
+        "config": {
+          "resourceName": "ALL_CLIENTS",
+          "title": "Clients",
+          "entityName": "Client",
+          "eventing": {
+            "publishEventName": "selectedClient"
+          },
+          "columns": [
+            {
+              "field": "CLIENT_NAME"
+            }
+          ],
+          "gridOptions": {
+            "rowHeight": 32
+          }
+        }
+      },
+      {
+        "title": "Client Orders",
+        "type": "entity-manager",
+        "config": {
+          "resourceName": "ALL_ORDERS",
+          "title": "Client Orders",
+          "entityName": "Order",
+          "createEvent": "EVENT_ORDER_INSERT",
+          "eventing": {
+            "listener": {
+              "eventName": "selectedClient",
+              "mappings": [
+                {
+                  "sourceField": "CLIENT_ID",
+                  "targetField": "CLIENT_ID"
+                }
+              ]
+            }
+          },
+          "createFormUiSchema": {
+            "type": "VerticalLayout",
+            "elements": [
+              {
+                "type": "Control",
+                "scope": "#/properties/CLIENT_ID",
+                "options": {
+                  "hidden": true
+                }
+              },
+              {
+                "type": "Control",
+                "scope": "#/properties/QUANTITY"
+              }
+            ]
+          },
+          "columns": [
+            {
+              "field": "STATUS",
+              "cellRenderer": "statusPill",
+              "cellRendererParams": {
+                "type": "function",
+                "name": "enumPillParams",
+                "arguments": [
+                  "ORDER.STATUS"
+                ]
+              }
+            }
+          ],
+          "customEvents": [
+            {
+              "name": "Cancel Order",
+              "baseEvent": "ORDER_CANCEL",
+              "tooltip": "Cancel the selected order",
+              "position": "top",
+              "hasForm": false,
+              "confirmSubmit": {
+                "state": "enabled",
+                "message": "Cancel this order?"
+              },
+              "disabledUnless": {
+                "field": "STATUS",
+                "oneOf": [
+                  "NEW",
+                  "OPEN"
+                ]
+              },
+              "defaultValues": {
+                "ORDER_ID": {
+                  "type": "record",
+                  "mapping": "ORDER_ID"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Orders By Status",
+        "type": "chart",
+        "config": {
+          "resourceName": "ALL_ORDERS",
+          "type": "pie",
+          "xField": "STATUS",
+          "yField": "QUANTITY",
+          "groupByEnum": "ORDER.STATUS"
+        }
+      },
+      {
+        "title": "Orders By Side",
+        "type": "chart",
+        "config": {
+          "resourceName": "ALL_ORDERS",
+          "type": "column",
+          "xField": "SIDE",
+          "yField": "QUANTITY",
+          "groupByEnum": "ORDER.SIDE",
+          "permissions": {
+            "viewRight": "ViewOrders"
           }
         }
       }
