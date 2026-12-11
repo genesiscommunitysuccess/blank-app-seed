@@ -181,13 +181,27 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
     yField: 'value',
     {{/ifEquals}}
     {{/ifEquals}}
+    {{#ifEquals tile.config.type 'pie'}}
+    label: {
+      type: 'outer',
+      content: (datum: { groupBy?: unknown; value?: unknown }) =>
+        `${ {{~#if tile.config.groupByEnumJs}}enumLabelOf({{{tile.config.groupByEnumJs}}})(datum.groupBy){{else}}String(datum.groupBy ?? ''){{/if~}} } ${compactNumber(datum.value)}`,
+    },
+    {{/ifEquals}}
     {{#if tile.config.groupByEnumJs}}
+    {{! Each group in its tone, as the grid's pills draw it. }}
+    color: enumColorOf({{{tile.config.groupByEnumJs}}}),
+    {{/if}}
     meta: {
+      {{#if tile.config.groupByEnumJs}}
       groupBy: {
         formatter: enumLabelOf({{{tile.config.groupByEnumJs}}}),
       },
+      {{/if}}
+      value: {
+        formatter: compactNumber,
+      },
     },
-    {{/if}}
   };
   {{/ifEquals}}
 {{#if tile.config.wholeTileRight}}

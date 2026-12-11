@@ -31,12 +31,15 @@ const PRINT_WIDTH = 100;
  * The `import { … } from '<from>';` statement for the names a serialised file calls, printed the
  * way oxfmt would print it, or undefined when it calls none.
  */
-const utilsImportFor = (serialised, from = '../../../utils') => {
-  const names = UTILS_FACTORIES.filter((name) => serialised?.includes(`${name}(`)).sort();
-  if (!names.length) return undefined;
+const printImport = (names, from) => {
   const oneLine = `import { ${names.join(', ')} } from '${from}';`;
   if (oneLine.length <= PRINT_WIDTH) return oneLine;
   return `import {\n${names.map((name) => `  ${name},`).join('\n')}\n} from '${from}';`;
+};
+
+const utilsImportFor = (serialised, from = '../../../utils') => {
+  const names = UTILS_FACTORIES.filter((name) => serialised?.includes(`${name}(`)).sort();
+  return names.length ? printImport(names, from) : undefined;
 };
 
 // The display helpers live in the React app's src/utils/display.ts only.
@@ -189,8 +192,11 @@ const formatRouteData = (framework, route) => {
       (tile.type === 'entity-manager' || tile.type === 'grid-pro') &&
       !!(config.snapshot || config.reqrep || eventing?.listener);
     // One import from the app's src/utils for everything the component itself calls.
+    const enumChart = tile.type === 'chart' && typeof config.groupByEnum === 'string' && !!config.groupByEnum;
     const componentUtilsNames = [
-      tile.type === 'chart' && typeof config.groupByEnum === 'string' && config.groupByEnum && 'enumLabelOf',
+      tile.type === 'chart' && 'compactNumber',
+      enumChart && 'enumColorOf',
+      enumChart && 'enumLabelOf',
       usesPermissionHelper && 'getViewUpdateRightComponent',
     ].filter(Boolean);
     // One import from @genesislcap/foundation-entity-management for everything the tile names.
@@ -230,7 +236,7 @@ const formatRouteData = (framework, route) => {
           ? entityManagementImports.join(', ')
           : undefined,
         componentUtilsImport: componentUtilsNames.length
-          ? `import { ${componentUtilsNames.join(', ')} } from '../../../utils';`
+          ? printImport(componentUtilsNames, '../../../utils')
           : undefined,
         groupByEnumJs:
           typeof config.groupByEnum === 'string' && config.groupByEnum

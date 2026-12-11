@@ -123,6 +123,56 @@ export const enumLabelOf =
   (value: unknown): string =>
     enumLabel(key, value);
 
+/** Readable defaults for a tone when the theme's token cannot be read (no document, or not set yet). */
+const TONE_FALLBACK: Record<SemanticTone, string> = {
+  success: '#22c55e',
+  danger: '#ef4444',
+  warning: '#f59e0b',
+  info: '#3b82f6',
+  buy: '#22c55e',
+  sell: '#ef4444',
+  neutral: '#94a3b8',
+  accent: '#6366f1',
+};
+
+/**
+ * A concrete colour for a chart: a canvas cannot read `var(--success-color)`, so a theme token is read off
+ * the page where the design system set it; a palette colour is used as it is.
+ */
+const concreteColour = (tone: EnumTone): string => {
+  const token = TONE_TOKEN[tone as SemanticTone];
+  if (!token) return enumPalette[tone] ?? TONE_FALLBACK.neutral;
+  if (typeof document !== 'undefined') {
+    const holders = [
+      document.querySelector('rapid-design-system-provider'),
+      document.body,
+      document.documentElement,
+    ];
+    for (const el of holders) {
+      const value = el ? getComputedStyle(el).getPropertyValue(token).trim() : '';
+      if (value) return value;
+    }
+  }
+  return TONE_FALLBACK[tone as SemanticTone];
+};
+
+/**
+ * A chart colour callback for groups that are an enum's values, keyed `ENTITY.FIELD`: each group in its
+ * tone, as the pills draw it (Settled green, Rejected red). Use as `color: enumColorOf('TRADE.STATUS')`.
+ */
+export const enumColorOf =
+  (key: string, field = 'groupBy') =>
+  (datum: Record<string, unknown>): string =>
+    concreteColour(enumTone(key, datum?.[field]));
+
+/** A number in compact form for an axis, a tooltip or a label: 13,390,000,000 -> 13.4B. */
+export const compactNumber = (value: unknown): string => {
+  const n = Number(value);
+  return Number.isFinite(n)
+    ? new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+    : String(value ?? '');
+};
+
 const ISO_CURRENCY = /^[A-Z]{3}$/;
 
 /** `0,0.00` -> 2: the decimal places a numeral-style format asks for. */
