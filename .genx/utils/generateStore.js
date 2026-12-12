@@ -42,6 +42,9 @@ const aggregateFromRoutes = (routes = []) => {
           tileName: t.title,
           eventName: t.config.eventing.listener.eventName,
           mappings: t.config.eventing.listener.mappings || [],
+          // formatRouteData decides it: an entity manager with a create event, whose create form then
+          // takes the mapped fields from the selected parent row.
+          createDefaults: !!t.config.createDefaults,
         }));
 
       acc.events = Array.from(new Set(acc.events.concat(routeEvents)));

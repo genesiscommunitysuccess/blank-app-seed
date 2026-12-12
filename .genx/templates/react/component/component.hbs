@@ -3,11 +3,9 @@
 import type { GridOptions } from '@ag-grid-community/core';
 {{/ifAny}}
 {{/ifEquals}}
-{{#ifAny tile.config.snapshot tile.config.reqrep tile.config.eventing.listener}}
-{{#ifContains 'entity-manager|grid-pro' tile.type}}
-import { DatasourceConfiguration } from '@genesislcap/foundation-entity-management';
-{{/ifContains}}
-{{/ifAny}}
+{{#if tile.config.entityManagementImports}}
+import { {{tile.config.entityManagementImports}} } from '@genesislcap/foundation-entity-management';
+{{/if}}
 {{#ifEquals tile.type 'entity-manager'}}
 import { EntityManagement } from '@genesislcap/foundation-entity-management/react';
 {{/ifEquals}}
@@ -21,8 +19,10 @@ import { getUser } from '@genesislcap/foundation-user';
 import { ChartConfig } from '@genesislcap/g2plot-chart';
 import { G2PlotChart, ChartDatasource } from '@genesislcap/g2plot-chart/react';
 {{/ifEquals}}
-{{#ifEquals tile.type 'grid-pro'}}
+{{#ifContains 'entity-manager|grid-pro' tile.type}}
 import { GridProCaseType } from '@genesislcap/grid-pro';
+{{/ifContains}}
+{{#ifEquals tile.type 'grid-pro'}}
 import { GridProGenesisDatasource{{#if tile.config.gridOptions}}, GridProColumn{{/if}} } from '@genesislcap/grid-pro/react';
 import { RapidGridPro } from '@genesislcap/rapid-grid-pro/react';
 {{/ifEquals}}
@@ -43,8 +43,8 @@ import { actions } from '../../../store/store';
 import { selectors } from '../../../store/store';
 {{/if}}
 {{/if}}
-{{#if tile.config.usesPermissionHelper}}
-import { getViewUpdateRightComponent } from '../../../utils';
+{{#if tile.config.componentUtilsImport}}
+{{{tile.config.componentUtilsImport}}}
 {{/if}}
 {{#if tile.config.columns~}}
 import { columnDefs as columnDefsTile } from './{{pascalCase tile.title}}ColumnDefs';
@@ -161,6 +161,9 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
   };
   {{/ifContains}}
   {{/ifAny}}
+  {{#if tile.config.createDefaults}}
+  const createDefaults = useSelector(selectors.eventing.getCreateDefaultsFor{{pascalCase tile.title}});
+  {{/if}}
   {{#ifEquals tile.type 'chart'}}
   {{! Declared for every chart tile: the chart partial always passes config={chartConfig}. }}
   const chartConfig: ChartConfig = {
@@ -169,9 +172,36 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
     angleField: 'value',
     colorField: 'groupBy',
     {{else}}
+    {{#ifEquals tile.config.type 'bar'}}
+    {{! A bar chart is horizontal: its value runs along x, its groups down y. }}
+    xField: 'value',
+    yField: 'groupBy',
+    {{else}}
     xField: 'groupBy',
     yField: 'value',
     {{/ifEquals}}
+    {{/ifEquals}}
+    {{#ifEquals tile.config.type 'pie'}}
+    label: {
+      type: 'outer',
+      content: (datum: { groupBy?: unknown; value?: unknown }) =>
+        `${ {{~#if tile.config.groupByEnumJs}}enumLabelOf({{{tile.config.groupByEnumJs}}})(datum.groupBy){{else}}String(datum.groupBy ?? ''){{/if~}} } ${compactNumber(datum.value)}`,
+    },
+    {{/ifEquals}}
+    {{#if tile.config.groupByEnumJs}}
+    {{! Each group in its tone, as the grid's pills draw it. }}
+    color: enumColorOf({{{tile.config.groupByEnumJs}}}),
+    {{/if}}
+    meta: {
+      {{#if tile.config.groupByEnumJs}}
+      groupBy: {
+        formatter: enumLabelOf({{{tile.config.groupByEnumJs}}}),
+      },
+      {{/if}}
+      value: {
+        formatter: compactNumber,
+      },
+    },
   };
   {{/ifEquals}}
 {{#if tile.config.wholeTileRight}}

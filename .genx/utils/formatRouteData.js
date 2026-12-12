@@ -6,13 +6,84 @@ const formatJSONValue = require('./formatJSONValue');
 const toJsStringLiteral = require('./toJsStringLiteral');
 const { getFormattedComment, getFormattedTodo } = require('./getTodosAndComments')
 const getLayoutType = require('./getLayoutType');
-const { COMPONENT_TYPE, FRAMEWORK_ANGULAR_ALIAS } = require('../static');
+const { COMPONENT_TYPE, FRAMEWORK_ANGULAR_ALIAS, FRAMEWORK_REACT_ALIAS } = require('../static');
 
 // The factory the grid serialisers emit for an FDC3 click marker. It lives in the
 // generated src/utils/fdc3.ts, which every app has; a tile imports it only when
 // FDC3EventHandlersEnabled is true — so detection has to key off the very same marker
 // the serialisers act on.
 const FDC3_EVENT_FACTORY = 'sendEventOnChannel';
+
+// The factories a column definition may call that the generated src/utils exports (display.ts and
+// fdc3.ts). Imported per file from what that file's serialised content calls, so neither file ever
+// carries an unused import.
+const UTILS_FACTORIES = [
+  'enumLabelFormatter',
+  'enumPillParams',
+  'getCurrencyValueFormatter',
+  FDC3_EVENT_FACTORY,
+];
+
+// The generated app's oxfmt print width: an import that fits stays on one line, as oxfmt prints it.
+const PRINT_WIDTH = 100;
+
+/**
+ * The `import { … } from '<from>';` statement for the names a serialised file calls, printed the
+ * way oxfmt would print it, or undefined when it calls none.
+ */
+const printImport = (names, from) => {
+  const oneLine = `import { ${names.join(', ')} } from '${from}';`;
+  if (oneLine.length <= PRINT_WIDTH) return oneLine;
+  return `import {\n${names.map((name) => `  ${name},`).join('\n')}\n} from '${from}';`;
+};
+
+const utilsImportFor = (serialised, from = '../../../utils') => {
+  const names = UTILS_FACTORIES.filter((name) => serialised?.includes(`${name}(`)).sort();
+  return names.length ? printImport(names, from) : undefined;
+};
+
+// The display helpers live in the React app's src/utils/display.ts only.
+const DISPLAY_FACTORIES = ['enumLabelFormatter', 'enumPillParams', 'getCurrencyValueFormatter'];
+
+const callsDisplayFactory = (value) =>
+  (value?.type === 'function' || value?.type === 'valueFormatter') &&
+  DISPLAY_FACTORIES.includes(value.name);
+
+/**
+ * A column without the display helpers, for a framework that has none: each entry that calls one is
+ * left out, and a status-pill renderer whose params were left out goes with them, so the column falls
+ * back to plain text instead of calling a function its app does not have.
+ */
+const withoutDisplayFactories = (column) => {
+  if (!column || typeof column !== 'object') return column;
+  const kept = Object.fromEntries(
+    Object.entries(column).filter(([, value]) => !callsDisplayFactory(value)),
+  );
+  if (kept.cellRenderer === 'statusPill' && !kept.cellRendererParams) delete kept.cellRenderer;
+  return kept;
+};
+
+const columnsFor = (framework, columns) =>
+  framework === FRAMEWORK_REACT_ALIAS || !Array.isArray(columns)
+    ? columns
+    : columns.map(withoutDisplayFactories);
+
+// The entity-manager menu props, as the enum members their React props are typed with.
+const CRUD_MENU_STYLES = { 'actions-vertical': 'ActionsVertical', 'actions-horizontal': 'ActionsHorizontal' };
+const CRUD_MENU_POSITIONS = { column: 'Column', top: 'Top', bottom: 'Bottom', action: 'Action', none: 'None' };
+
+/**
+ * A custom action's `disabled` check, `disabledUnless('STATUS', ['NEW', 'OPEN'])`, from Create's
+ * `disabledUnless: { field, oneOf }`, or undefined when the action has none.
+ */
+const disabledJsFor = (disabledUnless) => {
+  const field = disabledUnless?.field;
+  const oneOf = Array.isArray(disabledUnless?.oneOf)
+    ? disabledUnless.oneOf.filter((value) => typeof value === 'string')
+    : [];
+  if (typeof field !== 'string' || !field || !oneOf.length) return undefined;
+  return `disabledUnless(${toJsStringLiteral(field)}, [${oneOf.map(toJsStringLiteral).join(', ')}])`;
+};
 
 const DEFAULT_CONFIRM_MESSAGE = 'Are you sure you want to proceed?';
 
@@ -21,6 +92,10 @@ const formatCustomEvents = (customEvents) => {
 
   return customEvents.map(event => ({
     ...event,
+    // An action that acts on no row (a bulk insert, an import) says `requiresSelection: false`;
+    // everything else needs a selected row, which is the platform's own reading of the flag.
+    requiresSelectionJs: event.requiresSelection === false ? 'false' : 'true',
+    disabledJs: disabledJsFor(event.disabledUnless),
     // Always a real boolean: the templates emit `hasForm: {{this.hasForm}},`
     // and an omitted flag would otherwise render `hasForm: ,`.
     hasForm: !!event.hasForm,
@@ -54,15 +129,17 @@ const formatRouteData = (framework, route) => {
     const comment = metadata?.comment && getFormattedComment(metadata.comment);
 
     const {
-      gridOptions,
       createFormUiSchema,
       updateFormUiSchema,
       filterFormUiSchema,
       uischema,
-      columns,
       customEvents,
       eventing,
     } = config;
+    const columns = columnsFor(framework, config.columns);
+    const gridOptions = config.gridOptions?.columns
+      ? { ...config.gridOptions, columns: columnsFor(framework, config.gridOptions.columns) }
+      : config.gridOptions;
 
     const isSmartForm = tile.type === 'smart-form';
 
@@ -103,6 +180,32 @@ const formatRouteData = (framework, route) => {
       FDC3EventHandlersEnabled = true;
     }
 
+    const formattedCustomEvents = formatCustomEvents(customEvents);
+    const isEntityManager = tile.type === 'entity-manager';
+    // The create form takes the parent's fields from the row the page's master tile selected, as the
+    // listener's mappings name them, so a detail grid never asks for the parent it already shows.
+    const listenerMappings = eventing?.listener?.mappings || [];
+    const createDefaults = !!(isEntityManager && config.createEvent && listenerMappings.length);
+    const crudMenuStyle = isEntityManager ? CRUD_MENU_STYLES[config.crudMenuStyle] : undefined;
+    const crudMenuPosition = isEntityManager ? CRUD_MENU_POSITIONS[config.crudMenuPosition] : undefined;
+    const usesDatasourceConfig =
+      (tile.type === 'entity-manager' || tile.type === 'grid-pro') &&
+      !!(config.snapshot || config.reqrep || eventing?.listener);
+    // One import from the app's src/utils for everything the component itself calls.
+    const enumChart = tile.type === 'chart' && typeof config.groupByEnum === 'string' && !!config.groupByEnum;
+    const componentUtilsNames = [
+      tile.type === 'chart' && 'compactNumber',
+      enumChart && 'enumColorOf',
+      enumChart && 'enumLabelOf',
+      usesPermissionHelper && 'getViewUpdateRightComponent',
+    ].filter(Boolean);
+    // One import from @genesislcap/foundation-entity-management for everything the tile names.
+    const entityManagementImports = [
+      crudMenuStyle && 'ActionsMenuStyle',
+      crudMenuPosition && 'CrudMenuPosition',
+      usesDatasourceConfig && 'DatasourceConfiguration',
+    ].filter(Boolean);
+
     return {
       ...tile,
       componentName,
@@ -122,7 +225,23 @@ const formatRouteData = (framework, route) => {
         filterFormUiSchema: formatJSONValue(filterFormUiSchema),
         uischema: formatJSONValue(effectiveUischema),
         columns: serialisedColumns,
-        customEvents: formatCustomEvents(customEvents),
+        columnsUtilsImport: utilsImportFor(serialisedColumns),
+        gridOptionsUtilsImport: utilsImportFor(serialisedGridOptions),
+        customEvents: formattedCustomEvents,
+        eventsDisabledUnless: !!formattedCustomEvents?.some((event) => event.disabledJs),
+        crudMenuStyle,
+        crudMenuPosition,
+        createDefaults,
+        entityManagementImports: entityManagementImports.length
+          ? entityManagementImports.join(', ')
+          : undefined,
+        componentUtilsImport: componentUtilsNames.length
+          ? printImport(componentUtilsNames, '../../../utils')
+          : undefined,
+        groupByEnumJs:
+          typeof config.groupByEnum === 'string' && config.groupByEnum
+            ? toJsStringLiteral(config.groupByEnum)
+            : undefined,
         eventing: {
           publishEventName: eventing?.publishEventName || null,
           listener: eventing?.listener || null,

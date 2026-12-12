@@ -1,0 +1,84 @@
+{
+  "display": {
+    "enums": {
+      "POSITION.SIDE": {
+        "BUY": {
+          "label": "Buy",
+          "tone": "buy"
+        },
+        "SELL": {
+          "label": "Sell",
+          "tone": "sell"
+        }
+      },
+      "TRADE.DIRECTION": {
+        "BUY": {
+          "label": "Buy",
+          "tone": "buy"
+        },
+        "SELL": {
+          "label": "Sell",
+          "tone": "sell"
+        }
+      },
+      "ORDER.STATUS": {
+        "NEW": {
+          "label": "New",
+          "tone": "info"
+        },
+        "OPEN": {
+          "label": "Open",
+          "tone": "info"
+        },
+        "PRICE_REQUEST": {
+          "label": "Awaiting price",
+          "tone": "warning",
+          "alias": "Awaiting price"
+        },
+        "FILLED": {
+          "label": "Filled",
+          "tone": "success"
+        },
+        "CANCELLED": {
+          "label": "Cancelled",
+          "tone": "neutral"
+        },
+        "REJECTED": {
+          "label": "Trader's {{reject}}",
+          "tone": "danger"
+        }
+      },
+      "ORDER.SIDE": {
+        "BUY": {
+          "label": "Buy",
+          "tone": "buy"
+        },
+        "SELL": {
+          "label": "Sell",
+          "tone": "bogus"
+        }
+      },
+      "ORDER.PRODUCT": {
+        "IRS": {
+          "label": "IRS",
+          "tone": "teal"
+        },
+        "CDS": {
+          "label": "CDS",
+          "tone": "violet"
+        },
+        "BOND": {
+          "label": "Bond",
+          "tone": "harbour"
+        }
+      }
+    },
+    "palette": {
+      "teal": "#14b8a6",
+      "violet": "#8b5cf6",
+      "harbour": "#1d4ed8",
+      "success": "#000000",
+      "Bad": "#123456"
+    }
+  }
+}

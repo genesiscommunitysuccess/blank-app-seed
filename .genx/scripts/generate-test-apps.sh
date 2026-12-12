@@ -42,6 +42,9 @@ set -uo pipefail
 SEED_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FIXTURE="$SEED_DIR/.genx/tests/fixtures/routes-full.json"
 AI_FIXTURE="$SEED_DIR/.genx/tests/fixtures/ai-config.json"
+# The enum display map the "full" app's grids and charts read (labels and tones), with a label that
+# carries an apostrophe and Handlebars, and a tone the helpers do not know.
+DISPLAY_FIXTURE="$SEED_DIR/.genx/tests/fixtures/ui-display.json"
 FDC3_UI='{"fdc3":{"channels":[{"name":"positions","type":"position"},{"name":"instrumentChannel","type":"fdc3.instrument"}]}}'
 
 if [ $# -gt 0 ]; then
@@ -124,6 +127,7 @@ for fw in "${FRAMEWORKS[@]}"; do
     extra_args=()
     if [ "$variant" = "full" ]; then
       extra_args=(--routes "$(cat "$FIXTURE")")
+      [ "$fw" = "react" ] && extra_args+=(--ui "$(cat "$DISPLAY_FIXTURE")")
     fi
     if [ "$variant" = "ai" ]; then
       extra_args=(--ui "$(cat "$AI_FIXTURE")")

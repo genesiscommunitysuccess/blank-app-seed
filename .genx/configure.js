@@ -28,6 +28,8 @@ const {
   mcpConfig,
   mcpServerTemplate,
   toModalThemeFormat,
+  enumDisplayJs,
+  enumPaletteJs,
 } = require('./utils');
 
 /**
@@ -208,6 +210,20 @@ module.exports = async (data, utils) => {
     data,
     path.resolve(__dirname, `templates/${frameworkDir}/fdc3.ts.hbs`),
   );
+
+  // Enum display — the label and tone of every enum value, keyed `ENTITY.FIELD`, which grids, charts
+  // and custom screens read through src/utils/display.ts. React only, like the helpers that read it.
+  // Always written, so the helpers' import holds for a project with no enums.
+  if (data.framework === 'react') {
+    utils.writeFileWithData(
+      path.resolve(__dirname, '../client/src/utils/enum-display.ts'),
+      {
+        enumDisplayJs: enumDisplayJs(data.ui?.display?.enums, data.ui?.display?.palette),
+        enumPaletteJs: enumPaletteJs(data.ui?.display?.palette),
+      },
+      path.resolve(__dirname, 'templates/react/enum-display.ts.hbs'),
+    );
+  }
 
   generateStore(data.routes, utils, data.framework);
 

@@ -15,6 +15,9 @@ import { type CustomAction, UiSchema } from '@genesislcap/foundation-entity-mana
 import { type CustomAction } from '@genesislcap/foundation-entity-management';
 {{/ifContains}}
 {{/ifContains}}
+{{#if tile.config.eventsDisabledUnless}}
+import { disabledUnless } from '../../../utils';
+{{/if}}
 
 {{#ifContains tile.config.customEvents '"uischema":'}}
 {{#each tile.config.customEvents}}
@@ -61,7 +64,11 @@ export const customActions: CustomAction[] = [
       message: {{{this.confirmSubmitMessageJs}}},
     },
     {{/if}}
-    requiresSelection: true,
+    {{#if this.disabledJs}}
+    // prettier-ignore
+    disabled: {{{this.disabledJs}}},
+    {{/if}}
+    requiresSelection: {{this.requiresSelectionJs}},
   },
   {{/each}}
 ];

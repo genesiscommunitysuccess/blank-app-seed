@@ -13,9 +13,9 @@ import { getNumberFormatter } from '@genesislcap/foundation-utils';
 import { getDateFormatter } from '@genesislcap/foundation-utils';
 {{/ifContains}}
 {{/ifContains}}
-{{#ifContains tile.config.columns 'sendEventOnChannel'}}
-import { sendEventOnChannel } from '../../../utils';
-{{/ifContains}}
+{{#if tile.config.columnsUtilsImport}}
+{{{tile.config.columnsUtilsImport}}}
+{{/if}}
 
 {{#if tile.config.columns}}
 export const columnDefs: ColDef[] = {{{ tile.config.columns }}};
