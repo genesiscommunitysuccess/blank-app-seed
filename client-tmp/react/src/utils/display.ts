@@ -115,6 +115,16 @@ export const enumPillParams = (key: string) => (params: ICellRendererParams) => 
   return { text: enumLabel(key, params.value), textColor: text, backgroundColor: background };
 };
 
+/**
+ * A pill column's renderer selector: an empty cell for an empty value, else the column's own status
+ * pill (a selector that returns nothing falls back to `cellRenderer`). The status pill draws its pill
+ * whatever its text, so a nullable enum (a cancel reason on an open order) showed an empty ring.
+ */
+export const blankWhenEmpty = () => (params: ICellRendererParams) =>
+  params.value === null || params.value === undefined || params.value === ''
+    ? { component: () => '' }
+    : undefined;
+
 /** A value formatter that shows an enum column's labels as plain text. */
 export const enumLabelFormatter = (key: string) => (params: ValueFormatterParams) =>
   enumLabel(key, params.value);

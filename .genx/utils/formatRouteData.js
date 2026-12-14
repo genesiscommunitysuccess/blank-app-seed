@@ -18,6 +18,7 @@ const FDC3_EVENT_FACTORY = 'sendEventOnChannel';
 // fdc3.ts). Imported per file from what that file's serialised content calls, so neither file ever
 // carries an unused import.
 const UTILS_FACTORIES = [
+  'blankWhenEmpty',
   'enumLabelFormatter',
   'enumPillParams',
   'getCurrencyValueFormatter',
@@ -43,7 +44,12 @@ const utilsImportFor = (serialised, from = '../../../utils') => {
 };
 
 // The display helpers live in the React app's src/utils/display.ts only.
-const DISPLAY_FACTORIES = ['enumLabelFormatter', 'enumPillParams', 'getCurrencyValueFormatter'];
+const DISPLAY_FACTORIES = [
+  'blankWhenEmpty',
+  'enumLabelFormatter',
+  'enumPillParams',
+  'getCurrencyValueFormatter',
+];
 
 const callsDisplayFactory = (value) =>
   (value?.type === 'function' || value?.type === 'valueFormatter') &&
