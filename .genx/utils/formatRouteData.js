@@ -193,10 +193,18 @@ const formatRouteData = (framework, route) => {
       !!(config.snapshot || config.reqrep || eventing?.listener);
     // One import from the app's src/utils for everything the component itself calls.
     const enumChart = tile.type === 'chart' && typeof config.groupByEnum === 'string' && !!config.groupByEnum;
+    // A chart grouped by a link to another table (a security's ISIN) shows each group by that table's
+    // name field, as Create names it: `groupByLink: { table, key, label }`.
+    const link = config.groupByLink;
+    const linkChart =
+      tile.type === 'chart' &&
+      !enumChart &&
+      !!(link && link.table && link.key && link.label && link.label !== link.key);
     const componentUtilsNames = [
       tile.type === 'chart' && 'compactNumber',
       enumChart && 'enumColorOf',
       enumChart && 'enumLabelOf',
+      linkChart && 'useLinkLabels',
       usesPermissionHelper && 'getViewUpdateRightComponent',
     ].filter(Boolean);
     // One import from @genesislcap/foundation-entity-management for everything the tile names.
@@ -242,6 +250,9 @@ const formatRouteData = (framework, route) => {
           typeof config.groupByEnum === 'string' && config.groupByEnum
             ? toJsStringLiteral(config.groupByEnum)
             : undefined,
+        groupByLinkJs: linkChart
+          ? [link.table, link.key, link.label].map(toJsStringLiteral).join(', ')
+          : undefined,
         eventing: {
           publishEventName: eventing?.publishEventName || null,
           listener: eventing?.listener || null,

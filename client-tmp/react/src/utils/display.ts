@@ -1,4 +1,6 @@
 import type { ICellRendererParams, ValueFormatterParams } from '@ag-grid-community/core';
+import { getConnect } from '@genesislcap/foundation-comms';
+import { useCallback, useEffect, useState } from 'react';
 import { enumDisplay, enumPalette, type EnumTone, type SemanticTone } from './enum-display';
 
 /**
@@ -228,3 +230,73 @@ export const disabledUnless =
   (field: string, allowed: readonly string[]) =>
   (row: Record<string, unknown> | null | undefined): boolean =>
     !row || !allowed.includes(tokenOf(row[field]));
+
+/**
+ * A table's rows, however the server offers it: its metadata says whether the name is a data server
+ * query (read with a snapshot, rows in `ROW`) or a request server resource (read with a request, rows in
+ * `REPLY`), as the platform's own datasources decide. A resource the metadata does not type is
+ * requested, since every Genesis table has a request server resource of its own name.
+ */
+const readRows = async (resource: string): Promise<Array<Record<string, unknown>>> => {
+  const connect = getConnect();
+  const meta = await connect.getMetadata(resource).catch(() => undefined);
+  if (meta?.TYPE === 'DATASERVER') {
+    const snapshot = (await connect.snapshot(resource, { MAX_ROWS: 5000 })) as { ROW?: Array<Record<string, unknown>> };
+    return snapshot?.ROW ?? [];
+  }
+  const reply = (await connect.request(resource, { REQUEST: {}, DETAILS: { MAX_ROWS: 5000 } })) as {
+    REPLY?: Array<Record<string, unknown>>;
+  };
+  return reply?.REPLY ?? [];
+};
+
+/** Each linked table's names by key, read once per table and field pair for the whole app. */
+const linkLabelCache = new Map<string, Promise<Map<string, string>>>();
+
+const loadLinkLabels = (table: string, key: string, label: string): Promise<Map<string, string>> => {
+  const cacheKey = `${table}|${key}|${label}`;
+  let loading = linkLabelCache.get(cacheKey);
+  if (!loading) {
+    loading = readRows(table)
+      .then((rows) => {
+        const names = new Map<string, string>();
+        for (const row of rows) {
+          const code = row?.[key];
+          if (code === undefined || code === null) continue;
+          const name = row?.[label];
+          names.set(String(code), name === undefined || name === null || name === '' ? String(code) : String(name));
+        }
+        return names;
+      })
+      .catch(() => {
+        // Unreadable now: let a later chart try again rather than keep showing codes.
+        linkLabelCache.delete(cacheKey);
+        return new Map<string, string>();
+      });
+    linkLabelCache.set(cacheKey, loading);
+  }
+  return loading;
+};
+
+/**
+ * How a value that is another table's key reads: that row's name. A chart grouped by a security's ISIN
+ * labels its bars with the security names, and shows the key itself until the names arrive or when a
+ * key has no row. `table` is the linked table, `key` the field the value matches and `label` the field
+ * to show, as Genesis Create names them for the chart.
+ */
+export const useLinkLabels = (table: string, key: string, label: string) => {
+  const [names, setNames] = useState<Map<string, string> | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    loadLinkLabels(table, key, label).then((loaded) => {
+      if (live) setNames(loaded);
+    });
+    return () => {
+      live = false;
+    };
+  }, [table, key, label]);
+  return useCallback(
+    (value: unknown): string => (value === undefined || value === null ? '' : (names?.get(String(value)) ?? String(value))),
+    [names],
+  );
+};

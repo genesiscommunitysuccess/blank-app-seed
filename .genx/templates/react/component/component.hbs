@@ -165,6 +165,10 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
   const createDefaults = useSelector(selectors.eventing.getCreateDefaultsFor{{pascalCase tile.title}});
   {{/if}}
   {{#ifEquals tile.type 'chart'}}
+  {{#if tile.config.groupByLinkJs}}
+  {{! The groups are keys of another table: each one is shown by that table's name. }}
+  const groupLabel = useLinkLabels({{{tile.config.groupByLinkJs}}});
+  {{/if}}
   {{! Declared for every chart tile: the chart partial always passes config={chartConfig}. }}
   const chartConfig: ChartConfig = {
     {{#ifEquals tile.config.type 'pie'}}
@@ -185,7 +189,7 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
     label: {
       type: 'outer',
       content: (datum: { groupBy?: unknown; value?: unknown }) =>
-        `${ {{~#if tile.config.groupByEnumJs}}enumLabelOf({{{tile.config.groupByEnumJs}}})(datum.groupBy){{else}}String(datum.groupBy ?? ''){{/if~}} } ${compactNumber(datum.value)}`,
+        `${ {{~#if tile.config.groupByEnumJs}}enumLabelOf({{{tile.config.groupByEnumJs}}})(datum.groupBy){{else if tile.config.groupByLinkJs}}groupLabel(datum.groupBy){{else}}String(datum.groupBy ?? ''){{/if~}} } ${compactNumber(datum.value)}`,
     },
     {{/ifEquals}}
     {{#if tile.config.groupByEnumJs}}
@@ -196,6 +200,11 @@ export const {{pascalCase tile.componentName}}: React.FC = () => {
       {{#if tile.config.groupByEnumJs}}
       groupBy: {
         formatter: enumLabelOf({{{tile.config.groupByEnumJs}}}),
+      },
+      {{/if}}
+      {{#if tile.config.groupByLinkJs}}
+      groupBy: {
+        formatter: groupLabel,
       },
       {{/if}}
       value: {
