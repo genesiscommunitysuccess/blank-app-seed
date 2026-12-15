@@ -40,6 +40,11 @@
                 "arguments": [
                   "POSITION.SIDE"
                 ]
+              },
+              "cellRendererSelector": {
+                "type": "function",
+                "name": "blankWhenEmpty",
+                "arguments": []
               }
             },
             {
@@ -459,7 +464,12 @@
           "resourceName": "ALL_POSITIONS",
           "type": "pie",
           "xField": "INSTRUMENT_ID",
-          "yField": "VALUE"
+          "yField": "VALUE",
+          "groupByLink": {
+            "table": "INSTRUMENT",
+            "key": "INSTRUMENT_ID",
+            "label": "INSTRUMENT_NAME"
+          }
         }
       },
       {

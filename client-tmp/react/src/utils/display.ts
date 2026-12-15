@@ -251,7 +251,9 @@ const readRows = async (resource: string): Promise<Array<Record<string, unknown>
   const connect = getConnect();
   const meta = await connect.getMetadata(resource).catch(() => undefined);
   if (meta?.TYPE === 'DATASERVER') {
-    const snapshot = (await connect.snapshot(resource, { MAX_ROWS: 5000 })) as { ROW?: Array<Record<string, unknown>> };
+    const snapshot = (await connect.snapshot(resource, { MAX_ROWS: 5000 })) as {
+      ROW?: Array<Record<string, unknown>>;
+    };
     return snapshot?.ROW ?? [];
   }
   const reply = (await connect.request(resource, { REQUEST: {}, DETAILS: { MAX_ROWS: 5000 } })) as {
@@ -263,7 +265,11 @@ const readRows = async (resource: string): Promise<Array<Record<string, unknown>
 /** Each linked table's names by key, read once per table and field pair for the whole app. */
 const linkLabelCache = new Map<string, Promise<Map<string, string>>>();
 
-const loadLinkLabels = (table: string, key: string, label: string): Promise<Map<string, string>> => {
+const loadLinkLabels = (
+  table: string,
+  key: string,
+  label: string,
+): Promise<Map<string, string>> => {
   const cacheKey = `${table}|${key}|${label}`;
   let loading = linkLabelCache.get(cacheKey);
   if (!loading) {
@@ -274,7 +280,10 @@ const loadLinkLabels = (table: string, key: string, label: string): Promise<Map<
           const code = row?.[key];
           if (code === undefined || code === null) continue;
           const name = row?.[label];
-          names.set(String(code), name === undefined || name === null || name === '' ? String(code) : String(name));
+          names.set(
+            String(code),
+            name === undefined || name === null || name === '' ? String(code) : String(name),
+          );
         }
         return names;
       })
@@ -306,7 +315,8 @@ export const useLinkLabels = (table: string, key: string, label: string) => {
     };
   }, [table, key, label]);
   return useCallback(
-    (value: unknown): string => (value === undefined || value === null ? '' : (names?.get(String(value)) ?? String(value))),
+    (value: unknown): string =>
+      value === undefined || value === null ? '' : (names?.get(String(value)) ?? String(value)),
     [names],
   );
 };

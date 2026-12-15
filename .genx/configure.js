@@ -51,6 +51,10 @@ module.exports = async (data, utils) => {
   data.routes = data.routes
     .filter(validateRoute)
     .map(formatRouteDataForFramework);
+  // Whether any route checks a view right: the web-components router injects Auth only then, since
+  // an injected member nothing reads fails the generated app's lint (oxlint 1.98,
+  // no-unused-private-class-members).
+  data.routesCheckPermissions = data.routes.some((route) => !!route?.permissions?.viewRight);
 
   // AI chat — ONE gate for everything the feature emits, server and client alike.
   //
