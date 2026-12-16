@@ -25,7 +25,7 @@ import { type CustomAction } from '@genesislcap/foundation-entity-management';
 {{/ifContains}}
 {{#each tile.config.customEvents}}
 {{#if this.defaultValues}}
-const {{camelCase this.name}}DefaultValues = {{{this.defaultValues}}};
+const {{camelCase this.name}}DefaultValues = {{{this.defaultValues}}} as const;
 
 {{/if}}
 {{/each}}

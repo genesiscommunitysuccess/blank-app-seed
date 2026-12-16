@@ -1,5 +1,5 @@
 import { getUser, navigateTo } from '@genesislcap/foundation-auth';
-import { Auth, Connect } from '@genesislcap/foundation-comms';
+import { {{#if routesCheckPermissions}}Auth, {{/if}}Connect } from '@genesislcap/foundation-comms';
 import { FoundationRouterConfiguration } from '@genesislcap/foundation-ui';
 import { GENESIS_SOCKET_URL, PUBLIC_PATH } from '@genesislcap/foundation-utils';
 import { defaultLayout, loginLayout } from '../layouts';
@@ -32,7 +32,9 @@ const publicPath = typeof PUBLIC_PATH !== 'undefined' ? PUBLIC_PATH : '';
 
 export class MainRouterConfig extends FoundationRouterConfiguration<LoginSettings> {
   @Connect private connect: Connect;
+  {{#if routesCheckPermissions}}
   @Auth private auth: Auth;
+  {{/if}}
 
   async configure() {
     this.configureAnalytics();

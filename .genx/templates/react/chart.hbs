@@ -4,5 +4,11 @@
 {{! `type` is optional: G2PlotChart falls back to its own default when it is absent, and type="" is not a ChartTypes. }}
 <G2PlotChart className="{{kebabCase componentName}}" config={chartConfig}>
 {{/if}}
+  {{! The datasource groups by its FIRST server field. A bar chart's xField is its value axis (Create sends
+  xField = the value, yField = the group), so its fields go group first. }}
+  {{#ifEquals config.type 'bar'}}
+  <ChartDatasource resourceName="{{ config.resourceName }}" serverFields="{{ config.yField }} {{ config.xField }}" />
+  {{else}}
   <ChartDatasource resourceName="{{ config.resourceName }}" serverFields="{{ config.xField }} {{ config.yField }}" />
+  {{/ifEquals}}
 </G2PlotChart>
