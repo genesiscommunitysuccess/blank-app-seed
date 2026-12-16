@@ -316,6 +316,8 @@ type LinkName = { name: string | undefined; at: number };
 const linkNames = new Map<string, Map<string, LinkName>>();
 /** The keys being read now, by `table|key|label`, so two charts never ask for the same key twice. */
 const linkReading = new Map<string, Set<string>>();
+/** Keys whose read failed, by `table|key|label`, and when they may be asked again. */
+const linkFailedUntil = new Map<string, Map<string, number>>();
 /** The charts labelling with `table|key|label`, each told when names arrive or a lookup should retry. */
 const linkListeners = new Map<string, Set<() => void>>();
 const notify = (cacheKey: string) => linkListeners.get(cacheKey)?.forEach((listener) => listener());
@@ -329,6 +331,7 @@ const watchConnection = () => {
     if (!connected) {
       linkNames.clear();
       linkReading.clear();
+      linkFailedUntil.clear();
     }
   });
 };
@@ -336,6 +339,15 @@ const watchConnection = () => {
 const nameOf = (row: Record<string, unknown> | undefined, key: string, label: string) => {
   const name = row?.[label];
   return name === undefined || name === null || name === '' ? String(row?.[key]) : String(name);
+};
+
+/** Holds failed keys back for {@link LINK_RETRY_MS}, then tells the charts, whose next render asks again. */
+const coolDown = (cacheKey: string, keys: string[]) => {
+  const failedUntil = linkFailedUntil.get(cacheKey) ?? new Map<string, number>();
+  linkFailedUntil.set(cacheKey, failedUntil);
+  const until = Date.now() + LINK_RETRY_MS;
+  keys.forEach((key) => failedUntil.set(key, until));
+  setTimeout(() => notify(cacheKey), LINK_RETRY_MS);
 };
 
 /**
@@ -359,13 +371,14 @@ const readLinkNames = (
       const names = linkNames.get(cacheKey) ?? new Map<string, LinkName>();
       linkNames.set(cacheKey, names);
       const at = Date.now();
-      for (const value of values.map(String)) {
-        if (!failed.has(value)) names.set(value, { name: found.get(value), at });
-      }
-      notify(cacheKey);
-      if (failed.size) setTimeout(() => notify(cacheKey), LINK_RETRY_MS);
+      const read = values.map(String).filter((value) => !failed.has(value));
+      for (const value of read) names.set(value, { name: found.get(value), at });
+      // Tell the charts only of names that arrived; a failed key waits out its cooldown, so a server
+      // that keeps failing gets one retry every LINK_RETRY_MS, not a request per render.
+      if (read.length) notify(cacheKey);
+      if (failed.size) coolDown(cacheKey, [...failed]);
     })
-    .catch(() => setTimeout(() => notify(cacheKey), LINK_RETRY_MS))
+    .catch(() => coolDown(cacheKey, values.map(String)))
     .finally(() => values.forEach((value) => reading.delete(String(value))));
 };
 
@@ -409,7 +422,13 @@ export const useLinkLabels = (table: string, key: string, label: string) => {
       const text = String(value);
       const entry = known.get(text) ?? linkNames.get(cacheKey)?.get(text);
       const fresh = !!entry && Date.now() - entry.at < LINK_LABELS_TTL_MS;
-      if (!fresh && !linkReading.get(cacheKey)?.has(text) && !pending.current.has(text)) {
+      const coolingDown = (linkFailedUntil.get(cacheKey)?.get(text) ?? 0) > Date.now();
+      if (
+        !fresh &&
+        !coolingDown &&
+        !linkReading.get(cacheKey)?.has(text) &&
+        !pending.current.has(text)
+      ) {
         pending.current.set(text, value);
         if (pending.current.size === 1) queueMicrotask(lookUp);
       }
