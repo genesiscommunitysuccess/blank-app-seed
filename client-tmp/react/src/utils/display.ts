@@ -249,12 +249,19 @@ const LINK_LABELS_TTL_MS = 60_000;
 /** The most keys one lookup asks for. */
 const LINK_LOOKUP_BATCH = 100;
 
-/** A criteria string matching `field` to any of `values`, quoting a value that is not a number. */
-const criteriaFor = (field: string, values: readonly string[]): string =>
+/** How long a key whose lookup failed waits before the charts showing it ask again. */
+const LINK_RETRY_MS = 10_000;
+
+/**
+ * A criteria string matching `field` to any of `values`, each in its own type: a number as a number, a
+ * text key as quoted text, so a text key such as `00123` is never compared as the number 123.
+ */
+const criteriaFor = (field: string, values: readonly unknown[]): string =>
   values
-    .map(
-      (v) =>
-        `${field} == ${/^-?\d+(\.\d+)?$/.test(v) ? v : `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`}`,
+    .map((v) =>
+      typeof v === 'number' || typeof v === 'bigint'
+        ? `${field} == ${v}`
+        : `${field} == '${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`,
     )
     .join(' || ');
 
@@ -263,31 +270,39 @@ const criteriaFor = (field: string, values: readonly string[]): string =>
  * says whether the name is a data server query (one snapshot with a criteria match, rows in `ROW`) or a
  * request server resource (a request per value, rows in `REPLY`), as the platform's own datasources
  * decide. A resource the metadata does not type is requested, since every Genesis table has a request
- * server resource of its own name.
+ * server resource of its own name. `failed` lists the values whose read failed, which are not "no row".
  */
 const readRowsMatching = async (
   resource: string,
   field: string,
-  values: readonly string[],
-): Promise<Array<Record<string, unknown>>> => {
+  values: readonly unknown[],
+): Promise<{ rows: Array<Record<string, unknown>>; failed: Set<string> }> => {
   const connect = getConnect();
   const meta = await connect.getMetadata(resource).catch(() => undefined);
   if (meta?.TYPE === 'DATASERVER') {
-    const snapshot = (await connect.snapshot(resource, {
-      MAX_ROWS: values.length,
-      CRITERIA_MATCH: criteriaFor(field, values),
-    })) as { ROW?: Array<Record<string, unknown>> };
-    return snapshot?.ROW ?? [];
+    try {
+      const snapshot = (await connect.snapshot(resource, {
+        MAX_ROWS: values.length,
+        CRITERIA_MATCH: criteriaFor(field, values),
+      })) as { ROW?: Array<Record<string, unknown>> };
+      return { rows: snapshot?.ROW ?? [], failed: new Set() };
+    } catch {
+      return { rows: [], failed: new Set(values.map(String)) };
+    }
   }
+  const failed = new Set<string>();
   const replies = await Promise.all(
     values.map((value) =>
       connect
         .request(resource, { REQUEST: { [field]: value }, DETAILS: { MAX_ROWS: 1 } })
         .then((reply) => (reply as { REPLY?: Array<Record<string, unknown>> })?.REPLY ?? [])
-        .catch(() => []),
+        .catch(() => {
+          failed.add(String(value));
+          return [];
+        }),
     ),
   );
-  return replies.flat();
+  return { rows: replies.flat(), failed };
 };
 
 /** A key's name (undefined when no row has the key) and when it was read. */
@@ -301,6 +316,9 @@ type LinkName = { name: string | undefined; at: number };
 const linkNames = new Map<string, Map<string, LinkName>>();
 /** The keys being read now, by `table|key|label`, so two charts never ask for the same key twice. */
 const linkReading = new Map<string, Set<string>>();
+/** The charts labelling with `table|key|label`, each told when names arrive or a lookup should retry. */
+const linkListeners = new Map<string, Set<() => void>>();
+const notify = (cacheKey: string) => linkListeners.get(cacheKey)?.forEach((listener) => listener());
 let linkCacheWatched = false;
 const watchConnection = () => {
   if (linkCacheWatched) return;
@@ -321,11 +339,42 @@ const nameOf = (row: Record<string, unknown> | undefined, key: string, label: st
 };
 
 /**
+ * Reads the names of `values` and tells every chart labelling with them, whichever chart asked. A value
+ * whose read failed is not stored, so it is asked again: the charts are told after
+ * {@link LINK_RETRY_MS}, and the next render looks it up.
+ */
+const readLinkNames = (
+  cacheKey: string,
+  table: string,
+  key: string,
+  label: string,
+  values: unknown[],
+) => {
+  const reading = linkReading.get(cacheKey) ?? new Set<string>();
+  linkReading.set(cacheKey, reading);
+  values.forEach((value) => reading.add(String(value)));
+  readRowsMatching(table, key, values)
+    .then(({ rows, failed }) => {
+      const found = new Map(rows.map((row) => [String(row?.[key]), nameOf(row, key, label)]));
+      const names = linkNames.get(cacheKey) ?? new Map<string, LinkName>();
+      linkNames.set(cacheKey, names);
+      const at = Date.now();
+      for (const value of values.map(String)) {
+        if (!failed.has(value)) names.set(value, { name: found.get(value), at });
+      }
+      notify(cacheKey);
+      if (failed.size) setTimeout(() => notify(cacheKey), LINK_RETRY_MS);
+    })
+    .catch(() => setTimeout(() => notify(cacheKey), LINK_RETRY_MS))
+    .finally(() => values.forEach((value) => reading.delete(String(value))));
+};
+
+/**
  * How a value that is another table's key reads: that row's name. A chart grouped by a security's ISIN
  * labels its bars with the security names, and shows the key itself until its name arrives or when the
  * key has no row. `table` is the linked table, `key` the field the value matches and `label` the field
  * to show, as Genesis Create names them for the chart. Each key a chart shows is read once, with the
- * others it shows, and again after {@link LINK_LABELS_TTL_MS}.
+ * others it shows, and again after {@link LINK_LABELS_TTL_MS}; every chart showing it is updated.
  */
 export const useLinkLabels = (table: string, key: string, label: string) => {
   const cacheKey = `${table}|${key}|${label}`;
@@ -334,29 +383,24 @@ export const useLinkLabels = (table: string, key: string, label: string) => {
   const [known, setKnown] = useState<Map<string, LinkName>>(
     () => new Map(linkNames.get(cacheKey) ?? []),
   );
-  const pending = useRef(new Set<string>());
+  // Keys to read, each in its own type (a number stays a number in the criteria).
+  const pending = useRef(new Map<string, unknown>());
   useEffect(() => {
     watchConnection();
-  }, []);
+    const listener = () => setKnown(new Map(linkNames.get(cacheKey) ?? []));
+    const listeners = linkListeners.get(cacheKey) ?? new Set<() => void>();
+    listeners.add(listener);
+    linkListeners.set(cacheKey, listeners);
+    listener();
+    return () => {
+      listeners.delete(listener);
+    };
+  }, [cacheKey]);
   const lookUp = useCallback(() => {
-    const values = [...pending.current];
+    const values = [...pending.current.values()];
     pending.current.clear();
-    const reading = linkReading.get(cacheKey) ?? new Set<string>();
-    linkReading.set(cacheKey, reading);
     for (let i = 0; i < values.length; i += LINK_LOOKUP_BATCH) {
-      const batch = values.slice(i, i + LINK_LOOKUP_BATCH);
-      batch.forEach((value) => reading.add(value));
-      readRowsMatching(table, key, batch)
-        .then((rows) => {
-          const found = new Map(rows.map((row) => [String(row?.[key]), nameOf(row, key, label)]));
-          const names = linkNames.get(cacheKey) ?? new Map<string, LinkName>();
-          linkNames.set(cacheKey, names);
-          const at = Date.now();
-          batch.forEach((value) => names.set(value, { name: found.get(value), at }));
-          setKnown(new Map(names));
-        })
-        .catch(() => undefined)
-        .finally(() => batch.forEach((value) => reading.delete(value)));
+      readLinkNames(cacheKey, table, key, label, values.slice(i, i + LINK_LOOKUP_BATCH));
     }
   }, [cacheKey, table, key, label]);
   return useCallback(
@@ -366,7 +410,7 @@ export const useLinkLabels = (table: string, key: string, label: string) => {
       const entry = known.get(text) ?? linkNames.get(cacheKey)?.get(text);
       const fresh = !!entry && Date.now() - entry.at < LINK_LABELS_TTL_MS;
       if (!fresh && !linkReading.get(cacheKey)?.has(text) && !pending.current.has(text)) {
-        pending.current.add(text);
+        pending.current.set(text, value);
         if (pending.current.size === 1) queueMicrotask(lookUp);
       }
       return entry?.name ?? text;
