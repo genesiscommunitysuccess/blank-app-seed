@@ -1,5 +1,27 @@
 # Changelog
 
+## [5.36.0](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.3...v5.36.0) (2026-12-16)
+
+
+### Features
+
+* charts grouped by a linked key label their groups with the linked table's names GENC-2096 039fc0f
+* enum charts take their tones, values are compact, pie slices are labelled GENC-2096 f333c3d
+* enum tones can name palette colours, and values match by their alias GENC-2096 3312af3
+* generated screens show enum labels and tones, amounts in their currency and state-gated actions GENC-2096 547ac65
+* generated screens show enum labels and tones, amounts in their currency and state-gated actions GENC-2096 (#678) 971eb1e
+
+
+### Bug Fixes
+
+* a failed link-label lookup waits out its cooldown instead of retrying on every render GENC-2096 94af43c
+* bar charts group by their category, helpers match enum values by label, formatAmount for custom screens GENC-2096 e301037
+* blankWhenEmpty leaves an empty enum cell empty instead of drawing an empty pill GENC-2096 89a6c0f
+* entity manager grids fit their columns with gridAutosizing, which the current grid reads GENC-2096 ce7e9ab
+* every chart showing a linked key gets its name, text keys stay text, and a failed lookup is retried GENC-2096 66bb4cf
+* gates read their own enum, create defaults come only when asked, link labels look up only shown keys, and apps install foundation-ui 15.119.0 GENC-2096 c31999e
+* generated apps pass the new oxlint and oxfmt, and the full app covers link labels and empty enum cells GENC-2096 c31a646
+
 ## [5.35.3](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.2...v5.35.3) (2026-12-10)
 
 
