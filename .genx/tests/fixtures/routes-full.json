@@ -648,6 +648,7 @@
           "title": "Client Orders",
           "entityName": "Order",
           "createEvent": "EVENT_ORDER_INSERT",
+          "createDefaultsFromSelection": true,
           "eventing": {
             "listener": {
               "eventName": "selectedClient",
@@ -704,7 +705,8 @@
                 "oneOf": [
                   "NEW",
                   "OPEN"
-                ]
+                ],
+                "enumKey": "ORDER.STATUS"
               },
               "defaultValues": {
                 "ORDER_ID": {

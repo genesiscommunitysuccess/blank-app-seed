@@ -79,8 +79,9 @@ const CRUD_MENU_STYLES = { 'actions-vertical': 'ActionsVertical', 'actions-horiz
 const CRUD_MENU_POSITIONS = { column: 'Column', top: 'Top', bottom: 'Bottom', action: 'Action', none: 'None' };
 
 /**
- * A custom action's `disabled` check, `disabledUnless('STATUS', ['NEW', 'OPEN'])`, from Create's
- * `disabledUnless: { field, oneOf }`, or undefined when the action has none.
+ * A custom action's `disabled` check, `disabledUnless('STATUS', ['NEW', 'OPEN'], 'ORDER.STATUS')`, from
+ * Create's `disabledUnless: { field, oneOf, enumKey? }`, or undefined when the action has none. The enum
+ * key, when Create gives one, makes the row's value read against that enum alone.
  */
 const disabledJsFor = (disabledUnless) => {
   const field = disabledUnless?.field;
@@ -88,7 +89,9 @@ const disabledJsFor = (disabledUnless) => {
     ? disabledUnless.oneOf.filter((value) => typeof value === 'string')
     : [];
   if (typeof field !== 'string' || !field || !oneOf.length) return undefined;
-  return `disabledUnless(${toJsStringLiteral(field)}, [${oneOf.map(toJsStringLiteral).join(', ')}])`;
+  const enumKey = disabledUnless?.enumKey;
+  const key = typeof enumKey === 'string' && enumKey ? `, ${toJsStringLiteral(enumKey)}` : '';
+  return `disabledUnless(${toJsStringLiteral(field)}, [${oneOf.map(toJsStringLiteral).join(', ')}]${key})`;
 };
 
 const DEFAULT_CONFIRM_MESSAGE = 'Are you sure you want to proceed?';
@@ -189,9 +192,16 @@ const formatRouteData = (framework, route) => {
     const formattedCustomEvents = formatCustomEvents(customEvents);
     const isEntityManager = tile.type === 'entity-manager';
     // The create form takes the parent's fields from the row the page's master tile selected, as the
-    // listener's mappings name them, so a detail grid never asks for the parent it already shows.
+    // listener's mappings name them, so a detail grid never asks for the parent it already shows. Only
+    // when Create asks (`createDefaultsFromSelection`): a listener alone filters the grid, and must not
+    // hold Add back until a row is picked.
     const listenerMappings = eventing?.listener?.mappings || [];
-    const createDefaults = !!(isEntityManager && config.createEvent && listenerMappings.length);
+    const createDefaults = !!(
+      isEntityManager &&
+      config.createEvent &&
+      config.createDefaultsFromSelection === true &&
+      listenerMappings.length
+    );
     const crudMenuStyle = isEntityManager ? CRUD_MENU_STYLES[config.crudMenuStyle] : undefined;
     const crudMenuPosition = isEntityManager ? CRUD_MENU_POSITIONS[config.crudMenuPosition] : undefined;
     const usesDatasourceConfig =

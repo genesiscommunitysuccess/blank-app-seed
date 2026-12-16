@@ -1,6 +1,6 @@
 import type { ICellRendererParams, ValueFormatterParams } from '@ag-grid-community/core';
 import { getConnect } from '@genesislcap/foundation-comms';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { enumDisplay, enumPalette, type EnumTone, type SemanticTone } from './enum-display';
 
 /**
@@ -53,13 +53,14 @@ const names = (member: { label: string; alias?: string }, text: string): boolean
   member.alias === text || member.label === text;
 
 /**
- * The token a value stands for, in any enum the app knows: the value itself when it is a token, or
- * the token whose label it is. Lets a check written against tokens hold whichever form the server
- * sends.
+ * The token a value of `field` stands for, read only against the enums of that field (`ORDER.STATUS`,
+ * `TRADE.STATUS`): the value itself when it is a token, or the token whose label it is. Another field's
+ * enum may give the same label to a different token, so it never decides.
  */
-const tokenOf = (value: unknown): string => {
+const tokenOfField = (field: string, value: unknown): string => {
   const text = String(value ?? '');
-  for (const members of Object.values(enumDisplay)) {
+  for (const [key, members] of Object.entries(enumDisplay)) {
+    if (!key.endsWith(`.${field}`)) continue;
     if (members[text]) return text;
     const hit = Object.entries(members).find(([, member]) => names(member, text));
     if (hit) return hit[0];
@@ -234,89 +235,142 @@ export const getCurrencyValueFormatter =
 /**
  * A custom action's `disabled` check: the action is off unless a row is selected and its `field`
  * holds one of `allowed`. Used for an action that only makes sense from some states, such as
- * cancelling an order that is still open.
+ * cancelling an order that is still open. `enumKey` (`ORDER.STATUS`) names the enum the value is read
+ * against; without it, the enums of a field of that name are.
  */
 export const disabledUnless =
-  (field: string, allowed: readonly string[]) =>
+  (field: string, allowed: readonly string[], enumKey?: string) =>
   (row: Record<string, unknown> | null | undefined): boolean =>
-    !row || !allowed.includes(tokenOf(row[field]));
+    !row ||
+    !allowed.includes(enumKey ? enumToken(enumKey, row[field]) : tokenOfField(field, row[field]));
+
+/** How old a name may be before a chart showing it reads it again, so renamed rows show. */
+const LINK_LABELS_TTL_MS = 60_000;
+/** The most keys one lookup asks for. */
+const LINK_LOOKUP_BATCH = 100;
+
+/** A criteria string matching `field` to any of `values`, quoting a value that is not a number. */
+const criteriaFor = (field: string, values: readonly string[]): string =>
+  values
+    .map(
+      (v) =>
+        `${field} == ${/^-?\d+(\.\d+)?$/.test(v) ? v : `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`}`,
+    )
+    .join(' || ');
 
 /**
- * A table's rows, however the server offers it: its metadata says whether the name is a data server
- * query (read with a snapshot, rows in `ROW`) or a request server resource (read with a request, rows in
- * `REPLY`), as the platform's own datasources decide. A resource the metadata does not type is
- * requested, since every Genesis table has a request server resource of its own name.
+ * The rows of `resource` whose `field` is one of `values`, however the server offers it: its metadata
+ * says whether the name is a data server query (one snapshot with a criteria match, rows in `ROW`) or a
+ * request server resource (a request per value, rows in `REPLY`), as the platform's own datasources
+ * decide. A resource the metadata does not type is requested, since every Genesis table has a request
+ * server resource of its own name.
  */
-const readRows = async (resource: string): Promise<Array<Record<string, unknown>>> => {
+const readRowsMatching = async (
+  resource: string,
+  field: string,
+  values: readonly string[],
+): Promise<Array<Record<string, unknown>>> => {
   const connect = getConnect();
   const meta = await connect.getMetadata(resource).catch(() => undefined);
   if (meta?.TYPE === 'DATASERVER') {
-    const snapshot = (await connect.snapshot(resource, { MAX_ROWS: 5000 })) as {
-      ROW?: Array<Record<string, unknown>>;
-    };
+    const snapshot = (await connect.snapshot(resource, {
+      MAX_ROWS: values.length,
+      CRITERIA_MATCH: criteriaFor(field, values),
+    })) as { ROW?: Array<Record<string, unknown>> };
     return snapshot?.ROW ?? [];
   }
-  const reply = (await connect.request(resource, { REQUEST: {}, DETAILS: { MAX_ROWS: 5000 } })) as {
-    REPLY?: Array<Record<string, unknown>>;
-  };
-  return reply?.REPLY ?? [];
+  const replies = await Promise.all(
+    values.map((value) =>
+      connect
+        .request(resource, { REQUEST: { [field]: value }, DETAILS: { MAX_ROWS: 1 } })
+        .then((reply) => (reply as { REPLY?: Array<Record<string, unknown>> })?.REPLY ?? [])
+        .catch(() => []),
+    ),
+  );
+  return replies.flat();
 };
 
-/** Each linked table's names by key, read once per table and field pair for the whole app. */
-const linkLabelCache = new Map<string, Promise<Map<string, string>>>();
+/** A key's name (undefined when no row has the key) and when it was read. */
+type LinkName = { name: string | undefined; at: number };
 
-const loadLinkLabels = (
-  table: string,
-  key: string,
-  label: string,
-): Promise<Map<string, string>> => {
-  const cacheKey = `${table}|${key}|${label}`;
-  let loading = linkLabelCache.get(cacheKey);
-  if (!loading) {
-    loading = readRows(table)
-      .then((rows) => {
-        const names = new Map<string, string>();
-        for (const row of rows) {
-          const code = row?.[key];
-          if (code === undefined || code === null) continue;
-          const name = row?.[label];
-          names.set(
-            String(code),
-            name === undefined || name === null || name === '' ? String(code) : String(name),
-          );
-        }
-        return names;
-      })
-      .catch(() => {
-        // Unreadable now: let a later chart try again rather than keep showing codes.
-        linkLabelCache.delete(cacheKey);
-        return new Map<string, string>();
-      });
-    linkLabelCache.set(cacheKey, loading);
-  }
-  return loading;
+/**
+ * The names read so far, by `table|key|label` and then by key, shared by every chart. Only the keys a
+ * chart showed are ever read, so a linked table of any size costs a read of those keys alone. Dropped
+ * when the connection closes, so a user who signs out and another who signs in never share names.
+ */
+const linkNames = new Map<string, Map<string, LinkName>>();
+/** The keys being read now, by `table|key|label`, so two charts never ask for the same key twice. */
+const linkReading = new Map<string, Set<string>>();
+let linkCacheWatched = false;
+const watchConnection = () => {
+  if (linkCacheWatched) return;
+  const connected$ = getConnect().isConnected$;
+  if (!connected$) return;
+  linkCacheWatched = true;
+  connected$.subscribe((connected: boolean) => {
+    if (!connected) {
+      linkNames.clear();
+      linkReading.clear();
+    }
+  });
+};
+
+const nameOf = (row: Record<string, unknown> | undefined, key: string, label: string) => {
+  const name = row?.[label];
+  return name === undefined || name === null || name === '' ? String(row?.[key]) : String(name);
 };
 
 /**
  * How a value that is another table's key reads: that row's name. A chart grouped by a security's ISIN
- * labels its bars with the security names, and shows the key itself until the names arrive or when a
+ * labels its bars with the security names, and shows the key itself until its name arrives or when the
  * key has no row. `table` is the linked table, `key` the field the value matches and `label` the field
- * to show, as Genesis Create names them for the chart.
+ * to show, as Genesis Create names them for the chart. Each key a chart shows is read once, with the
+ * others it shows, and again after {@link LINK_LABELS_TTL_MS}.
  */
 export const useLinkLabels = (table: string, key: string, label: string) => {
-  const [names, setNames] = useState<Map<string, string> | undefined>(undefined);
+  const cacheKey = `${table}|${key}|${label}`;
+  // This chart's view of the shared names: a new map when names arrive, so a chart labelling with the
+  // returned function re-renders.
+  const [known, setKnown] = useState<Map<string, LinkName>>(
+    () => new Map(linkNames.get(cacheKey) ?? []),
+  );
+  const pending = useRef(new Set<string>());
   useEffect(() => {
-    let live = true;
-    loadLinkLabels(table, key, label).then((loaded) => {
-      if (live) setNames(loaded);
-    });
-    return () => {
-      live = false;
-    };
-  }, [table, key, label]);
+    watchConnection();
+  }, []);
+  const lookUp = useCallback(() => {
+    const values = [...pending.current];
+    pending.current.clear();
+    const reading = linkReading.get(cacheKey) ?? new Set<string>();
+    linkReading.set(cacheKey, reading);
+    for (let i = 0; i < values.length; i += LINK_LOOKUP_BATCH) {
+      const batch = values.slice(i, i + LINK_LOOKUP_BATCH);
+      batch.forEach((value) => reading.add(value));
+      readRowsMatching(table, key, batch)
+        .then((rows) => {
+          const found = new Map(rows.map((row) => [String(row?.[key]), nameOf(row, key, label)]));
+          const names = linkNames.get(cacheKey) ?? new Map<string, LinkName>();
+          linkNames.set(cacheKey, names);
+          const at = Date.now();
+          batch.forEach((value) => names.set(value, { name: found.get(value), at }));
+          setKnown(new Map(names));
+        })
+        .catch(() => undefined)
+        .finally(() => batch.forEach((value) => reading.delete(value)));
+    }
+  }, [cacheKey, table, key, label]);
   return useCallback(
-    (value: unknown): string =>
-      value === undefined || value === null ? '' : (names?.get(String(value)) ?? String(value)),
-    [names],
+    (value: unknown): string => {
+      if (value === undefined || value === null) return '';
+      const text = String(value);
+      const entry = known.get(text) ?? linkNames.get(cacheKey)?.get(text);
+      const fresh = !!entry && Date.now() - entry.at < LINK_LABELS_TTL_MS;
+      if (!fresh && !linkReading.get(cacheKey)?.has(text) && !pending.current.has(text)) {
+        pending.current.add(text);
+        if (pending.current.size === 1) queueMicrotask(lookUp);
+      }
+      return entry?.name ?? text;
+    },
+    [cacheKey, lookUp, known],
   );
 };
