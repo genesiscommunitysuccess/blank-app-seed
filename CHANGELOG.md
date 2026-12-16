@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.36.1](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.0...v5.36.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* generated apps install foundation-ui 15.120.0 GENC-2029 (#680) e7dbe59
+* generated apps install foundation-ui 15.120.0, with the overflow filter row, filter strip and Rapid fixes GENC-2029 a4f068d
+
 ## [5.36.0](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.35.3...v5.36.0) (2026-12-16)
 
 
