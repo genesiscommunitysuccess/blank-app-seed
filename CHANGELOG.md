@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.36.2](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.1...v5.36.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* move GSF to 10.0.7 and Auth to 10.0.2 GSF-9474 373da06
+* move GSF to 10.0.7 and Auth to 10.0.2 GSF-9474 (#681) 8c034c3
+
 ## [5.36.1](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.0...v5.36.1) (2026-12-16)
 
 
