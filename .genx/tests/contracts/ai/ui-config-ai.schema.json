@@ -13,7 +13,7 @@
       "description": "Emitted only for a project that selected AI chat; the block is absent entirely otherwise, so a project without AI stays byte-identical (C57)."
     },
     "vendor": {
-      "enum": ["gemini", "anthropic", "openai"],
+      "enum": ["gemini", "anthropic", "openai", "privatemind"],
       "description": "Default 'anthropic' (R-7, Create's own default since GENC-2049). Create sends the vendor the user selected (GENC-2037), which may be 'openai'. The generated app resolves a provider for it; the endpoint is supplied by the build environment, never from here."
     },
     "tier": {
