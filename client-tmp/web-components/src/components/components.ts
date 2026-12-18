@@ -5,7 +5,8 @@ import { getApp } from '@genesislcap/foundation-shell/app';
 import { FoundationRouter } from '@genesislcap/foundation-ui';
 import { g2plotChartsComponents } from '@genesislcap/g2plot-chart';
 import * as rapidDesignSystem from '@genesislcap/rapid-design-system';
-import { rapidGridComponents, rapidGridPro } from '@genesislcap/rapid-grid-pro';
+import { GridOptionsConfig, rapidGridComponents, rapidGridPro } from '@genesislcap/rapid-grid-pro';
+import { Registration } from '@genesislcap/web-core';
 import { NotPermittedComponent } from './not-permitted-component';
 
 /**
@@ -17,6 +18,17 @@ Filters;
 Form;
 NotPermittedComponent;
 SmartFormModal;
+
+/**
+ * Options every grid in the app starts from. Columns fit the grid's width and stay fitted as the
+ * grid resizes or columns come and go, while a column the user sizes (dragging its edge, or
+ * double-clicking it to fit its content) keeps that width. No column is squeezed below 100px: the
+ * grid scrolls sideways instead.
+ * Not `grid-autosizing`: it re-fits every column after each resize, so a dragged column snaps back.
+ */
+const gridDefaults: GridOptionsConfig = {
+  autoSizeStrategy: { type: 'fitGridWidth', defaultMinWidth: 100, continuous: true },
+};
 
 /**
  * registerComponents.
@@ -34,6 +46,7 @@ export async function registerComponents() {
   rapidDesignSystem
     .provideDesignSystem()
     .register(
+      Registration.instance<GridOptionsConfig>(GridOptionsConfig, gridDefaults),
       rapidDesignSystem.baseComponents,
       rapidGridPro(),
       rapidGridComponents,

@@ -202,6 +202,10 @@ const formatRouteData = (framework, route) => {
       config.createDefaultsFromSelection === true &&
       listenerMappings.length
     );
+    // Every grid starts from the app's column sizing (`gridDefaults` in the app's components file), and a
+    // tile's own options win over it key by key. An entity manager set to `sizeColumnsToFit: false`
+    // takes none, so its columns keep their configured widths (AG Grid's 200px when none is given).
+    const noAutoSize = isEntityManager && config.sizeColumnsToFit === false;
     const crudMenuStyle = isEntityManager ? CRUD_MENU_STYLES[config.crudMenuStyle] : undefined;
     const crudMenuPosition = isEntityManager ? CRUD_MENU_POSITIONS[config.crudMenuPosition] : undefined;
     const usesDatasourceConfig =
@@ -244,6 +248,7 @@ const formatRouteData = (framework, route) => {
         usesPermissionHelper,
         gridOptions: serialisedGridOptions,
         useOnlyTemplateCols: !!gridOptions?.columns,
+        noAutoSize,
         createFormUiSchema: formatJSONValue(effectiveCreateFormUiSchema),
         updateFormUiSchema: formatJSONValue(updateFormUiSchema),
         filterFormUiSchema: formatJSONValue(filterFormUiSchema),

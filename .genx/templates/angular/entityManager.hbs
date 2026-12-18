@@ -25,9 +25,9 @@
       {{#if config.deleteEvent}}
       [deleteEvent]="hasUserPermission('{{config.permissions.updateRight}}') ? '{{ config.deleteEvent }}' : undefined"
       {{/if}}
-      {{#if config.gridOptions}}
+      {{#ifAny config.gridOptions config.noAutoSize}}
       [gridOptions]="gridOptionsModel"
-      {{/if}}
+      {{/ifAny}}
       {{#if config.eventing.publishEventName}}
       (selectionChanged)="handleRowSelection($event)"
       {{/if}}
@@ -53,11 +53,6 @@
       {{/if}}
       {{#if config.modalPosition}}
       modal-position="{{ config.modalPosition }}"
-      {{/if}}
-      {{#if config.sizeColumnsToFit}}
-      size-columns-to-fit
-      size-columns-to-content
-      grid-autosizing
       {{/if}}
       {{#if config.enableSearchBar}}
       enable-search-bar

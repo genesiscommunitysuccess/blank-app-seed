@@ -113,10 +113,14 @@ export class {{pascalCase tile.componentName}} {
     actions.eventing.publish{{pascalCase tile.config.eventing.publishEventName}}(data);
   };
   {{/if}}
-  {{#ifAny tile.config.gridOptions tile.config.eventing.publishEventName}}
+  {{#ifAny tile.config.gridOptions tile.config.eventing.publishEventName tile.config.noAutoSize}}
   gridOptionsModel = {
     {{#if tile.config.gridOptions}}
     onRowClicked: gridOptions?.onRowClicked,
+    {{/if}}
+    {{#if tile.config.noAutoSize}}
+    // No column sizing: the columns keep their configured widths instead of fitting the grid.
+    autoSizeStrategy: undefined,
     {{/if}}
     {{#if tile.config.eventing.publishEventName}}
     {{#ifEquals tile.componentType 'grid'}}

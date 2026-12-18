@@ -49,8 +49,12 @@
     deleteEvent="{{ config.deleteEvent }}"
     {{/if}}
     {{/if}}
+    {{#if config.noAutoSize}}
+    gridOptions={entityGridOptions}
+    {{else}}
     {{#if config.gridOptions}}
     gridOptions={gridOptionsTile}
+    {{/if}}
     {{/if}}
     {{#if config.eventing.publishEventName}}
     onSelectionChanged={handleRowSelection}
@@ -63,11 +67,6 @@
     {{/if}}
     {{#if config.modalPosition}}
     modalPosition="{{ config.modalPosition }}"
-    {{/if}}
-    {{#if config.sizeColumnsToFit}}
-    sizeColumnsToFit
-    sizeColumnsToContent
-    gridAutosizing
     {{/if}}
     {{#if config.enableSearchBar}}
     enableSearchBar

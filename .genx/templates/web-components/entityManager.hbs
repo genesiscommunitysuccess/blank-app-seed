@@ -41,10 +41,14 @@ ${whenElse(
       deleteEvent="{{ config.deleteEvent }}"
       {{/if}}
       {{/if}}
-      {{#ifAny config.gridOptions config.eventing.publishEventName}}
+      {{#ifAny config.gridOptions config.eventing.publishEventName config.noAutoSize}}
       :gridOptions=${(x) => ({
         {{#if config.gridOptions}}
         ...gridOptions,
+        {{/if}}
+        {{#if config.noAutoSize}}
+        // No column sizing: the columns keep their configured widths instead of fitting the grid.
+        autoSizeStrategy: undefined,
         {{/if}}
         {{#if config.eventing.publishEventName}}
         onSelectionChanged: x.handleRowSelection,
@@ -70,11 +74,6 @@ ${whenElse(
       {{/if}}
       {{#if config.modalPosition}}
       modal-position="{{ config.modalPosition }}"
-      {{/if}}
-      {{#if config.sizeColumnsToFit}}
-      size-columns-to-fit
-      size-columns-to-content
-      grid-autosizing
       {{/if}}
       {{#if config.enableSearchBar}}
       enable-search-bar
