@@ -49,8 +49,12 @@
     deleteEvent="{{ config.deleteEvent }}"
     {{/if}}
     {{/if}}
+    {{#if config.noAutoSize}}
+    gridOptions={entityGridOptions}
+    {{else}}
     {{#if config.gridOptions}}
     gridOptions={gridOptionsTile}
+    {{/if}}
     {{/if}}
     {{#if config.eventing.publishEventName}}
     onSelectionChanged={handleRowSelection}

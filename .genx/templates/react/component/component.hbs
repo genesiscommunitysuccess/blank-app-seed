@@ -83,6 +83,16 @@ import './{{pascalCase tile.title}}Component.css';
  * TODO: {{{ tile.metadata.todo }}}{{/if}}
  */
 {{/ifAny}}
+{{#if tile.config.noAutoSize}}
+// No column sizing: the columns keep their configured widths instead of fitting the grid.
+const entityGridOptions = {
+  {{#if tile.config.gridOptions}}
+  ...gridOptionsTile,
+  {{/if}}
+  autoSizeStrategy: undefined,
+};
+
+{{/if}}
 export const {{pascalCase tile.componentName}}: React.FC = () => {
   {{#if tile.config.usesPermissionHelper}}
   const hasUserPermission = (permissionCode: string): string | boolean =>

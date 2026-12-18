@@ -520,7 +520,8 @@
               "headerName": "Value",
               "type": "number"
             }
-          ]
+          ],
+          "sizeColumnsToFit": false
         }
       },
       {
@@ -637,7 +638,8 @@
           ],
           "gridOptions": {
             "rowHeight": 32
-          }
+          },
+          "sizeColumnsToFit": false
         }
       },
       {
