@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.36.4](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.3...v5.36.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* generated apps install foundation-ui 15.123.2, matching Genesis Create GENC-2140 3e90071
+* generated apps install foundation-ui 15.123.2, matching Genesis Create GENC-2140 (#683) 9207739
+
 ## [5.36.3](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.2...v5.36.3) (2026-12-18)
 
 
