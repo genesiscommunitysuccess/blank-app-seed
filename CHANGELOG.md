@@ -1,5 +1,14 @@
 # Changelog
 
+## [5.36.3](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.2...v5.36.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* an entity manager set to sizeColumnsToFit false keeps its configured column widths instead of fitting the grid GENC-2096 dfacd5b
+* grid columns fit the grid and stay resizable, as every grid starts from autoSizeStrategy instead of grid-autosizing GENC-2096 370c454
+* grid columns fit the grid and stay resizable, as every grid starts from autoSizeStrategy instead of grid-autosizing GENC-2096 (#682) a57d7fb
+
 ## [5.36.2](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.1...v5.36.2) (2026-12-17)
 
 
