@@ -135,6 +135,7 @@ vendor_models() { node -e 'console.log(Object.values(require(process.argv[1])[pr
 GEMINI_MODELS="$(vendor_models gemini)"
 ANTHROPIC_MODELS="$(vendor_models anthropic)"
 OPENAI_MODELS="$(vendor_models openai)"
+PRIVATEMIND_MODELS="$(vendor_models privatemind)"
 
 fail() { FAILURES+=("$1"); echo "FAIL: $1"; }
 
@@ -321,11 +322,12 @@ fi
 echo "=== on"
 [ "$(ai_artifacts_present on)" = "5" ] || fail "on: expected all 5 AI artifacts, found $(ai_artifacts_present on)"
 # The proxy is its template with exactly its generated values filled in, and nothing else touched: the
-# app's own vendor, every vendor's models (each app gets all three lists) and the token cap.
+# app's own vendor, every vendor's models (each app gets all four lists) and the token cap.
 for pair in "on:gemini" "onanthropic:anthropic" "onopenai:openai"; do
   label="${pair%%:*}"; vendor="${pair#*:}"
   sed -e "s/{{AI.vendor}}/$vendor/" -e "s/{{AI.models.anthropic}}/$ANTHROPIC_MODELS/" \
     -e "s/{{AI.models.gemini}}/$GEMINI_MODELS/" -e "s/{{AI.models.openai}}/$OPENAI_MODELS/" \
+    -e "s/{{AI.models.privatemind}}/$PRIVATEMIND_MODELS/" \
     -e "s/{{AI.maxOutputTokens}}/16000/" "$TEMPLATE" \
     | diff -q - "$WORK_DIR/$label/demo/$MODULE/scripts/ai-service-web-handler.kts" > /dev/null \
     || fail "$label: the proxy is not its template with the $label values filled in"
@@ -364,7 +366,7 @@ for label in on onanthropic onopenai; do
   # Every endpoint builder the web DSL has (endpoint and multipartEndpoint), typed or inferred.
   endpoints="$(live_code "$handler" | grep -oE '(^|[^A-Za-z0-9_])(endpoint|multipartEndpoint)[[:space:]]*[<(]' | wc -l | tr -d ' ')"
   guarded="$(live_code "$handler" | grep -oF 'permissionCodes("AI_CHAT")' | wc -l | tr -d ' ')"
-  [ "$endpoints" = "4" ] || fail "$label: expected exactly four endpoints (three chat, one vendor), found $endpoints"
+  [ "$endpoints" = "5" ] || fail "$label: expected exactly five endpoints (four chat, one vendor), found $endpoints"
   [ "$guarded" = "$endpoints" ] \
     || fail "$label: $endpoints endpoints but $guarded permissionCodes(\"AI_CHAT\"); every endpoint needs one"
   # Each can undo AI_CHAT after it is set, so any logged-in user could spend the key; so can a second
@@ -388,7 +390,8 @@ for label in on onanthropic onopenai; do
   # by name, and the system definition is touched only inside readItem.
   sysdef_reads="$(live_code "$handler" | grep -oE 'readItem\([^)]*\)' | LC_ALL=C sort -u | tr '\n' ' ')"
   want_reads='readItem("AI_ALLOWED_MODELS") readItem("AI_ALLOWED_MODELS_ANTHROPIC") readItem("AI_ALLOWED_MODELS_GEMINI") '
-  want_reads+='readItem("AI_ALLOWED_MODELS_OPENAI") readItem("AI_MAX_OUTPUT_TOKENS") readItem(name: String) '
+  want_reads+='readItem("AI_ALLOWED_MODELS_OPENAI") readItem("AI_ALLOWED_MODELS_PRIVATEMIND") '
+  want_reads+='readItem("AI_MAX_OUTPUT_TOKENS") readItem(name: String) '
   [ "$sysdef_reads" = "$want_reads" ] \
     || fail "$label: the proxy reads more than its model and token settings through the system definition: $sysdef_reads"
 
@@ -400,7 +403,7 @@ for label in on onanthropic onopenai; do
     || fail "$label: GET vendor no longer replies with exactly vendor and offeredVendors"
   grep -qE 'LOG\.|apiKey|keyFor' <<< "$vendor_code" \
     && fail "$label: GET vendor reads or logs a key itself; only offerable() may, and it returns a yes or no"
-  for vendor in anthropic gemini openai; do
+  for vendor in anthropic gemini openai privatemind; do
     grouping_code="$(live_code "$handler" | sed -n "/grouping(\"$vendor\")/,/^    }\$/p")"
     grep -qF "modelAllowed(\"$vendor\", model)" <<< "$grouping_code" \
       || fail "$label: the $vendor endpoint does not check the model against $vendor's own list"
@@ -992,9 +995,9 @@ if [ "${GRADLE:-0}" = "1" ]; then
   # `--rerun` because a scan restored from the build cache prints no summary at all, and the endpoint
   # count because a scan that found nothing would also report nothing insecure. Whole lines only:
   # "Total endpoints: 4" is inside "Total endpoints: 40", and every per-type line ends "Insecure: N".
-  if ! grep -qx "  Total endpoints: 4" "$WORK_DIR/scan.log" || ! grep -qx "  Insecure: 0" "$WORK_DIR/scan.log"; then
+  if ! grep -qx "  Total endpoints: 5" "$WORK_DIR/scan.log" || ! grep -qx "  Insecure: 0" "$WORK_DIR/scan.log"; then
     show_log "$WORK_DIR/scan.log"
-    fail "gradle: the security scan did not report the four AI endpoints (three chat, one vendor), all secure (see the log above)"
+    fail "gradle: the security scan did not report the five AI endpoints (four chat, one vendor), all secure (see the log above)"
   fi
 
   # Scripts compile only when the router starts, so neither the build nor the scan above notices a

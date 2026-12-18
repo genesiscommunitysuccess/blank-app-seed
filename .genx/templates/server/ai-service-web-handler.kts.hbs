@@ -17,6 +17,7 @@ import com.fasterxml.jackson.core.StreamReadConstraints
 import com.fasterxml.jackson.core.exc.StreamConstraintsException
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import global.genesis.config.system.SystemDefinitionService
 import global.genesis.message.core.HttpStatusCode
@@ -176,6 +177,47 @@ webHandlers("ai-service") {
 
     // Whatever a vendor sends back, the key does not go to the browser in it.
     fun withoutKey(text: String, apiKey: String): String = text.replace(apiKey, "[redacted]")
+
+    // Private Mind's two quirks, which its open-weight models have and the other vendors' do not.
+    // A model that cannot turn thinking off answers HTTP 400 to reasoning.effort "off" or "none"
+    // ("reasoning is always on"), and the chat panel asks for exactly that when it wants no thinking.
+    // A model that takes no images answers HTTP 400 to one ("At most 0 image(s) may be provided").
+    // Both are read from the vendor's model list; a model that is neither is left alone.
+    val privateMindThinkingOnly = setOf("glm-5-3-nvfp4", "kimi-k3-1-pro")
+    val privateMindTextOnly = setOf("deepseek-v4-1-flash", "glm-5-3-nvfp4")
+    val imageOmittedText = "[An image was attached here, but this model cannot read images, so it was left out.]"
+
+    fun isImagePart(node: JsonNode?): Boolean =
+        node is ObjectNode && node.path("type").asText("") in setOf("input_image", "image_url")
+
+    // Replaces every image part in the prompt, wherever it sits (a screenshot can also be inside a tool
+    // result's output list), with a text note, so the model can say it was not shown one. Returns how many.
+    fun omitImages(node: JsonNode?): Int {
+        var omitted = 0
+        fun note(): ObjectNode = mapper.createObjectNode().put("type", "input_text").put("text", imageOmittedText)
+        if (node is ArrayNode) {
+            for (i in 0 until node.size()) {
+                val child = node.get(i)
+                if (isImagePart(child)) {
+                    node.set(i, note())
+                    omitted++
+                } else {
+                    omitted += omitImages(child)
+                }
+            }
+        } else if (node is ObjectNode) {
+            for (name in node.fieldNames().asSequence().toList()) {
+                val child = node.get(name)
+                if (isImagePart(child)) {
+                    node.set<JsonNode>(name, note())
+                    omitted++
+                } else {
+                    omitted += omitImages(child)
+                }
+            }
+        }
+        return omitted
+    }
 
     // The anthropic-beta values the chat panel may ask this proxy to send on. The panel sets the
     // header for each beta-gated body field it uses, and that field without its header is a 400 from
@@ -767,6 +809,21 @@ webHandlers("ai-service") {
 
                 val requestedMaxTokens = payload.path("max_output_tokens").asInt(maxOutputTokens)
                 payload.put("max_output_tokens", clamp(requestedMaxTokens))
+
+                // Private Mind only: what the model named cannot take (see privateMindThinkingOnly).
+                val modelId = model.trim().lowercase()
+                if (modelId in privateMindThinkingOnly) {
+                    val reasoning = payload.get("reasoning")
+                    if (reasoning is ObjectNode && reasoning.path("effort").asText("") in setOf("off", "none")) {
+                        reasoning.put("effort", "low")
+                    }
+                }
+                if (modelId in privateMindTextOnly) {
+                    val omitted = omitImages(payload.get("input"))
+                    if (omitted > 0) {
+                        LOG.warn("ai-service: privatemind images removed for a text-only model: " + omitted)
+                    }
+                }
 
                 val response = try {
                     val upstream = JdkHttpRequest.newBuilder()
