@@ -173,7 +173,7 @@ const { createHash } = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const pinned = {
-  'ui-config-ai.schema.json': { version: '1.9.0', sha256: '9471eb23640dea533679464c6b26ead8a38c164f83c5c4f459f3bc22663037fc' },
+  'ui-config-ai.schema.json': { version: '1.10.0', sha256: '48fb6a0938fc12126eef61564a5af25ec22384531cedbb56ea6a739be5c6a19d' },
   'ai-resolver-cases.json': { version: '1.8.0', sha256: '48d47fadd396883f1858b60a066fe6a1ae99080537d73be9ab139ab8cca583c7' },
 };
 // The copies are Create master 1c403807d (genesis-create #1934). They carry queries, references, row
