@@ -1,5 +1,24 @@
 # Changelog
 
+## [5.37.0](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.4...v5.37.0) (2026-12-23)
+
+
+### Features
+
+* generated apps install foundation-ui 15.128.0, which has the Private Mind tier GENC-2080 b77a179
+* the AI chat proxy serves Private Mind, so a generated app's assistant can run on it GENC-2080 76d3a1c
+* the AI chat proxy serves Private Mind, so a generated app's assistant can run on it GENC-2080 (#684) 70c7664
+* the Private Mind proxy raises off-thinking and drops images for the models that cannot take them GENC-2080 7e5ee17
+
+
+### Bug Fixes
+
+* apply the review suggestions on the Private Mind proxy header, comment, README and rewrite checks GENC-2080 1b6d804
+* check the Private Mind app end to end and tighten the proxy's rule checks GENC-2080 4337c12
+* remove the empty line before declarations in the web-components styles GENC-2080 e765aee
+* reword the vendor description in the AI config schema and re-pin its digest GENC-2080 a0e577b
+* the AI config schema is 1.10.0 now that its vendor list has Private Mind GENC-2080 d86701b
+
 ## [5.36.4](https://github.com/genesiscommunitysuccess/blank-app-seed/compare/v5.36.3...v5.36.4) (2026-12-18)
 
 
