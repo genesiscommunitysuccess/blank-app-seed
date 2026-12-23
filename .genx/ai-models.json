@@ -13,5 +13,10 @@
     "low": "gpt-6-luna",
     "high": "gpt-6.1-terra",
     "reasoning": "gpt-6.1-sol"
+  },
+  "privatemind": {
+    "low": "nemotron-3-5-super-vl-nvfp4",
+    "high": "deepseek-v4-1-flash",
+    "reasoning": "kimi-k3-1-pro"
   }
 }

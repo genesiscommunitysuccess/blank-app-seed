@@ -9,7 +9,7 @@ This application includes an AI chat: an assistant in the app, and the endpoints
 `/gwf/ai-service/<vendor>/chat`, which talk to **your** AI vendor with **your** key. Nothing is
 routed through Genesis.
 
-**Vendors and keys.** The chat works with Anthropic, Gemini and OpenAI, each with a key of its own.
+**Vendors and keys.** The chat works with Anthropic, Gemini, OpenAI and Private Mind, each with a key of its own.
 This app was generated for **{{AI.vendor}}**, whose key is `{{AI.keyName}}`. Set one key or more: the
 assistant can use every vendor whose key is set, starts on {{AI.vendor}} when its key is set (otherwise
 on the first vendor that has one), and can switch to any other vendor with a key.
@@ -24,6 +24,7 @@ it (they are read once at boot):
 AI_ANTHROPIC_API_KEY=sk-ant-...
 AI_GEMINI_API_KEY=...
 AI_OPENAI_API_KEY=sk-...
+AI_PRIVATEMIND_API_KEY=...
 ```
 
 Do not write a key into `docker-compose.yml`, which is committed with the project. Pass each key you
@@ -37,7 +38,7 @@ one, and writes it in plain text into the files a build or an install renders
 `generated/cfg/generated-system-definition.json` under the Genesis home, including the one under
 `build/`), into `~/.bashrc` inside the app's container, and into the logs at TRACE. So
 `GENESIS_SYSDEF_AI_ANTHROPIC_API_KEY` and `GENESIS_SYSDEF_AI_GEMINI_API_KEY`, which earlier versions
-of this app read, are refused, and so is `GENESIS_SYSDEF_AI_OPENAI_API_KEY`: the endpoint logs a
+of this app read, are refused, and so are `GENESIS_SYSDEF_AI_OPENAI_API_KEY` and `GENESIS_SYSDEF_AI_PRIVATEMIND_API_KEY`: the endpoint logs a
 warning and answers as if no key were set. If you set one, remove it, delete the server's `build/`
 directory and the Genesis home's `generated/cfg`, and rotate the key: every copy of those files holds
 it. `GENESIS_ENCRYPTED_SYSDEF_...` is not read either.
@@ -63,7 +64,8 @@ limit reached", whatever the reason; the banner above it gives the real one.
 system-definition item of the same name, set from the environment as `GENESIS_SYSDEF_<name>` (they
 are not secret):
 
-- `AI_ALLOWED_MODELS_ANTHROPIC`, `AI_ALLOWED_MODELS_GEMINI` and `AI_ALLOWED_MODELS_OPENAI` (for
+- `AI_ALLOWED_MODELS_ANTHROPIC`, `AI_ALLOWED_MODELS_GEMINI`, `AI_ALLOWED_MODELS_OPENAI` and
+  `AI_ALLOWED_MODELS_PRIVATEMIND` (for
   example `GENESIS_SYSDEF_AI_ALLOWED_MODELS_OPENAI`) each list the models a request to that vendor's
   endpoint may ask for. By default each vendor allows the three models the assistant uses for it,
   and a vendor's endpoint checks a request only against its own list. **Set but empty, the item
@@ -75,9 +77,9 @@ are not secret):
 
 Fallback models and streamed replies are refused. Of Anthropic's beta headers, the endpoint passes on
 only `thinking-binding-controls-2026-08-01`, which the assistant sends with the Claude 5.5 models;
-any other `anthropic-beta` value is dropped. OpenAI requests are stateless: the endpoint refuses
+any other `anthropic-beta` value is dropped. OpenAI and Private Mind requests are stateless: their endpoints refuse
 stored and background responses, `previous_response_id`, `conversation` and any service tier other than
-`auto` or `default`, and sends `store: false` when a request does not say. Vendor server-side tools (for
+`auto` or `default`, and send `store: false` when a request does not say. Vendor server-side tools (for
 example Anthropic web search, Gemini Google Search grounding or OpenAI web search) are **not**
 filtered: anyone with `AI_CHAT` can request them, and they are billed to your key.
 

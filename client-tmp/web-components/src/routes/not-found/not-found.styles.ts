@@ -6,7 +6,6 @@ export const NotFoundStyles = css`
 
   :host {
     ${mixinScreen('flex')}
-
     align-items: center;
     justify-content: center;
   }
