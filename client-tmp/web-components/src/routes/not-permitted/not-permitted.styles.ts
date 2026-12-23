@@ -6,7 +6,6 @@ export const NotPermittedStyles = css`
 
   :host {
     ${mixinScreen('flex')}
-
     align-items: center;
     justify-content: center;
   }
