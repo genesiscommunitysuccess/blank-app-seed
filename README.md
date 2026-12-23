@@ -38,7 +38,7 @@ one, and writes it in plain text into the files a build or an install renders
 `generated/cfg/generated-system-definition.json` under the Genesis home, including the one under
 `build/`), into `~/.bashrc` inside the app's container, and into the logs at TRACE. So
 `GENESIS_SYSDEF_AI_ANTHROPIC_API_KEY` and `GENESIS_SYSDEF_AI_GEMINI_API_KEY`, which earlier versions
-of this app read, are refused, and so is `GENESIS_SYSDEF_AI_OPENAI_API_KEY`: the endpoint logs a
+of this app read, are refused, and so are `GENESIS_SYSDEF_AI_OPENAI_API_KEY` and `GENESIS_SYSDEF_AI_PRIVATEMIND_API_KEY`: the endpoint logs a
 warning and answers as if no key were set. If you set one, remove it, delete the server's `build/`
 directory and the Genesis home's `generated/cfg`, and rotate the key: every copy of those files holds
 it. `GENESIS_ENCRYPTED_SYSDEF_...` is not read either.

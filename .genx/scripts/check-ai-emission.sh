@@ -359,6 +359,12 @@ for pair in "openai:https://api.openai.com/v1/responses" "privatemind:https://ap
     grep -qF "$rule" <<< "$vendor_code" || fail "$vendor: the proxy's $vendor endpoint no longer has $rule"
   done
 done
+# Private Mind's own two rewrites (a model that cannot turn thinking off, a model that reads no images). The
+# panel never triggers them, so nothing else would notice them going missing.
+privatemind_code="$(live_code "$TEMPLATE" | sed -n '/grouping("privatemind")/,/^    }$/p')"
+for rule in 'reasoning.put("effort", "low")' 'omitImages(payload.get("input"))'; do
+  grep -qF "$rule" <<< "$privatemind_code" || fail "privatemind: the proxy's privatemind endpoint no longer has $rule"
+done
 
 for label in on onanthropic onopenai onprivatemind; do
   app="$WORK_DIR/$label/demo"
