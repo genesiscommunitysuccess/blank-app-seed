@@ -182,7 +182,11 @@ webHandlers("ai-service") {
     // A model that cannot turn thinking off answers HTTP 400 to reasoning.effort "off" or "none"
     // ("reasoning is always on"), and the chat panel asks for exactly that when it wants no thinking.
     // A model that takes no images answers HTTP 400 to one ("At most 0 image(s) may be provided").
-    // Both are read from the vendor's model list; a model that is neither is left alone.
+    // Both sets are a fixed copy of Private Mind's GET /v1/models as read on 2026-12-03 and 2026-12-07, not
+    // read at run time: update them when the catalogue changes. A model that is neither is left alone.
+    // The Create chat panel's own client (foundation-ai's PrivateMindTransport) already sends "low" and
+    // omits images for these models, so for this app's panel the rewrites below change nothing; they are a
+    // guard for any other caller of this endpoint, such as an older client.
     val privateMindThinkingOnly = setOf("glm-5-3-nvfp4", "kimi-k3-1-pro")
     val privateMindTextOnly = setOf("deepseek-v4-1-flash", "glm-5-3-nvfp4")
     val imageOmittedText = "[An image was attached here, but this model cannot read images, so it was left out.]"
@@ -811,14 +815,14 @@ webHandlers("ai-service") {
                 payload.put("max_output_tokens", clamp(requestedMaxTokens))
 
                 // Private Mind only: what the model named cannot take (see privateMindThinkingOnly).
-                val modelId = model.trim().lowercase()
-                if (modelId in privateMindThinkingOnly) {
+                val privateMindModel = model.lowercase()
+                if (privateMindModel in privateMindThinkingOnly) {
                     val reasoning = payload.get("reasoning")
                     if (reasoning is ObjectNode && reasoning.path("effort").asText("") in setOf("off", "none")) {
                         reasoning.put("effort", "low")
                     }
                 }
-                if (modelId in privateMindTextOnly) {
+                if (privateMindModel in privateMindTextOnly) {
                     val omitted = omitImages(payload.get("input"))
                     if (omitted > 0) {
                         LOG.warn("ai-service: privatemind images removed for a text-only model: " + omitted)

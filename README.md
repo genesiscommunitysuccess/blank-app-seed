@@ -79,7 +79,7 @@ Fallback models and streamed replies are refused. Of Anthropic's beta headers, t
 only `thinking-binding-controls-2026-08-01`, which the assistant sends with the Claude 5.5 models;
 any other `anthropic-beta` value is dropped. OpenAI and Private Mind requests are stateless: their endpoints refuse
 stored and background responses, `previous_response_id`, `conversation` and any service tier other than
-`auto` or `default`, and sends `store: false` when a request does not say. Vendor server-side tools (for
+`auto` or `default`, and send `store: false` when a request does not say. Vendor server-side tools (for
 example Anthropic web search, Gemini Google Search grounding or OpenAI web search) are **not**
 filtered: anyone with `AI_CHAT` can request them, and they are billed to your key.
 
